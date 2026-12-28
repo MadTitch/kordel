@@ -975,6 +975,33 @@ class MaruServer:
                     self._send_json(HTTPStatus.OK, server_ref.lounge.get_digest(category=cat, max_for_you=max_fy))
                     return
 
+                if path.startswith("/api/lounge/thumb/"):
+                    raw_tid = path[len("/api/lounge/thumb/") :]
+                    svg = server_ref.lounge.render_thumbnail_svg_by_id(raw_tid).encode("utf-8")
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(svg)))
+                    self.end_headers()
+                    self.wfile.write(svg)
+                    return
+
+                if path.startswith("/api/lounge/view/"):
+                    raw_vid = urllib.parse.unquote(path[len("/api/lounge/view/") :])
+                    live_flag = (qs.get("live") or ["0"])[0] == "1"
+                    res_v = server_ref.lounge.get_clean_viewer(raw_vid, live_fetch=live_flag)
+                    status_v = HTTPStatus.OK if res_v.get("ok") else HTTPStatus.NOT_FOUND
+                    self._send_json(status_v, res_v)
+                    return
+
+                if path == "/api/lounge/clean-filter":
+                    from .lounge import get_clean_browser_bundle
+
+                    target_u = (qs.get("url") or [""])[0]
+                    self._send_json(HTTPStatus.OK, get_clean_browser_bundle(target_u))
+                    return
+
                 if path == "/api/multi-brain/status":
                     self._send_json(HTTPStatus.OK, server_ref.multi_brain_status())
                     return
@@ -1580,6 +1607,9 @@ class MaruServer:
                                 summary=str(body.get("summary") or ""),
                                 embed_url=str(body.get("embed_url") or ""),
                                 watch_deeplink=str(body.get("watch_deeplink") or ""),
+                                thumbnail_url=str(body.get("thumbnail_url") or ""),
+                                duration_label=str(body.get("duration_label") or ""),
+                                progress_pct=int(body.get("progress_pct") or 0),
                                 tags=list(body.get("tags") or []),
                             )
                             self._send_json(HTTPStatus.OK, {"ok": True, "favorite": fav})

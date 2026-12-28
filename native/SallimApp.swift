@@ -402,6 +402,8 @@ final class MaruDaemonController {
 final class SallimAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKUIDelegate {
   private var window: NSWindow?
   private var webView: WKWebView?
+  private var loungeWindow: NSWindow?
+  private var loungeWebView: WKWebView?
   private var statusItem: NSStatusItem?
   private let daemon = MaruDaemonController()
   private let mic = LiveMicController()
@@ -575,6 +577,58 @@ final class SallimAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     NSApp.terminate(nil)
   }
 
+  private func openLoungeCleanBrowser(urlString: String, title: String, css: String, js: String) {
+    guard let url = URL(string: urlString), url.scheme == "https", let host = url.host?.lowercased() else {
+      return
+    }
+    let allowedHosts: Set<String> = [
+      "youtube.com", "www.youtube.com", "youtu.be", "www.youtube-nocookie.com",
+      "reddit.com", "www.reddit.com", "old.reddit.com", "news.ycombinator.com",
+      "threads.net", "www.threads.net", "threads.com", "www.threads.com",
+      "instagram.com", "www.instagram.com", "tiktok.com", "www.tiktok.com",
+      "netflix.com", "www.netflix.com", "tving.com", "www.tving.com",
+    ]
+    guard allowedHosts.contains(host) else { return }
+
+    let cfg = WKWebViewConfiguration()
+    let ucc = WKUserContentController()
+    if !css.isEmpty {
+      let cssInjector = "(function(){var s=document.createElement('style');s.id='kordel-native-clean-css';s.textContent=\(jsStringLiteral(css));(document.head||document.documentElement).appendChild(s);})();"
+      ucc.addUserScript(WKUserScript(source: cssInjector, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    }
+    if !js.isEmpty {
+      ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
+    }
+    cfg.userContentController = ucc
+
+    let frame = NSRect(x: 0, y: 0, width: 1040, height: 820)
+    let wv = WKWebView(frame: frame, configuration: cfg)
+    wv.autoresizingMask = [.width, .height]
+    wv.load(URLRequest(url: url))
+
+    if let existing = loungeWindow {
+      existing.title = title.isEmpty ? "\(kBrand) 클린 뷰어 · 영상 + 댓글만" : "\(title) · \(kBrand) 클린 뷰어"
+      existing.contentView = wv
+      existing.makeKeyAndOrderFront(nil)
+    } else {
+      let win = NSWindow(
+        contentRect: frame,
+        styleMask: [.titled, .closable, .miniaturizable, .resizable],
+        backing: .buffered,
+        defer: false
+      )
+      win.title = title.isEmpty ? "\(kBrand) 클린 뷰어 · 영상 + 댓글만" : "\(title) · \(kBrand) 클린 뷰어"
+      win.backgroundColor = NSColor.white
+      win.center()
+      win.isReleasedWhenClosed = false
+      win.contentView = wv
+      win.makeKeyAndOrderFront(nil)
+      self.loungeWindow = win
+    }
+    self.loungeWebView = wv
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
   private func openFolderPicker() {
     let panel = NSOpenPanel()
     panel.title = "\(kBrand)에 무파괴 색인할 폴더나 문서를 선택하세요"
@@ -635,6 +689,13 @@ final class SallimAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
       tts.stopSpeaking(at: .immediate)
     case "showMobileQR":
       evalJS("window.__onOpenMobileQR && window.__onOpenMobileQR();")
+    case "openLoungeClean":
+      if let urlStr = dict["url"] as? String, !urlStr.isEmpty {
+        let title = (dict["title"] as? String) ?? ""
+        let css = (dict["css"] as? String) ?? ""
+        let js = (dict["js"] as? String) ?? ""
+        openLoungeCleanBrowser(urlString: urlStr, title: title, css: css, js: js)
+      }
     default:
       break
     }
