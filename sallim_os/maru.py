@@ -1071,6 +1071,12 @@ class MaruServer:
                     self._send_json(HTTPStatus.OK, server_ref.messenger.status())
                     return
 
+                if path == "/api/messages/auto-reply":
+                    tid_q = (qs.get("thread_id") or [""])[0]
+                    res_ar = server_ref.messenger.get_auto_reply(thread_id=tid_q)
+                    self._send_json(HTTPStatus.OK if res_ar.get("ok") else HTTPStatus.NOT_FOUND, res_ar)
+                    return
+
                 if path.startswith("/api/messages/thread/"):
                     tid = urllib.parse.unquote(path[len("/api/messages/thread/") :])
                     lang_q = (qs.get("lang") or ["auto"])[0]
@@ -1840,6 +1846,57 @@ class MaruServer:
                         self._send_json(HTTPStatus.OK, {"ok": True, "target_lang": resolved_lang})
                         return
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "unsupported_messenger_action"})
+                    return
+
+                if path == "/api/messages/auto-reply":
+                    action = str(body.get("action") or "set").strip().lower()
+                    tid = str(body.get("thread_id") or "").strip()
+                    if action == "trigger":
+                        res_tr = server_ref.messenger.trigger_auto_reply(
+                            thread_id=tid,
+                            incoming_msg_id=str(body.get("incoming_msg_id") or ""),
+                            incoming_text=str(body.get("text") or ""),
+                        )
+                        status_code = HTTPStatus.OK if res_tr.get("ok") else HTTPStatus.CONFLICT if res_tr.get("duplicate_blocked") else HTTPStatus.BAD_REQUEST
+                        self._send_json(status_code, res_tr)
+                        return
+                    if action == "test_incoming":
+                        res_test = server_ref.messenger.simulate_incoming_test(
+                            thread_id=tid,
+                            scenario=str(body.get("scenario") or "normal"),
+                            text=str(body.get("text") or ""),
+                        )
+                        self._send_json(HTTPStatus.OK if res_test.get("ok") else HTTPStatus.BAD_REQUEST, res_test)
+                        return
+                    res_set = server_ref.messenger.set_auto_reply(
+                        thread_id=tid,
+                        mode=body.get("mode"),
+                        tone=body.get("tone"),
+                        instruction=body.get("instruction"),
+                        auto_translate_reply=body.get("auto_translate_reply"),
+                        cooldown_sec=body.get("cooldown_sec"),
+                        max_per_hour=body.get("max_per_hour"),
+                    )
+                    self._send_json(HTTPStatus.OK if res_set.get("ok") else HTTPStatus.BAD_REQUEST, res_set)
+                    return
+
+                if path == "/api/messages/auto-reply/trigger":
+                    res_tr = server_ref.messenger.trigger_auto_reply(
+                        thread_id=str(body.get("thread_id") or ""),
+                        incoming_msg_id=str(body.get("incoming_msg_id") or ""),
+                        incoming_text=str(body.get("text") or ""),
+                    )
+                    status_code = HTTPStatus.OK if res_tr.get("ok") else HTTPStatus.CONFLICT if res_tr.get("duplicate_blocked") else HTTPStatus.BAD_REQUEST
+                    self._send_json(status_code, res_tr)
+                    return
+
+                if path == "/api/messages/auto-reply/test":
+                    res_test = server_ref.messenger.simulate_incoming_test(
+                        thread_id=str(body.get("thread_id") or ""),
+                        scenario=str(body.get("scenario") or "normal"),
+                        text=str(body.get("text") or ""),
+                    )
+                    self._send_json(HTTPStatus.OK if res_test.get("ok") else HTTPStatus.BAD_REQUEST, res_test)
                     return
 
                 if path.startswith("/api/matters/") and path.endswith("/hush"):

@@ -92,7 +92,6 @@ html,body{
   border:0;background:transparent;color:var(--muted);
   font:inherit;font-size:11.5px;font-weight:600;
   padding:4px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;
-  transition:background .12s ease,color .12s ease;
 }
 .lang-btn:hover{color:var(--ink)}
 .lang-btn.on{background:var(--ink);color:#FFFFFF}
@@ -181,6 +180,15 @@ html,body{
   background:var(--sheet);border:1px solid var(--border);
   padding:1px 6px;border-radius:999px;white-space:nowrap;
 }
+.ar-mini-tag{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:10px;font-weight:650;color:var(--ink);
+  background:var(--sheet);border:1px solid var(--border-strong);
+  padding:1px 7px;border-radius:999px;white-space:nowrap;
+}
+.ar-mini-tag.on{
+  background:var(--ink);border-color:var(--ink);color:#FFFFFF;
+}
 .th-preview{
   font-size:12px;color:var(--muted);line-height:1.42;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
@@ -219,14 +227,124 @@ html,body{
   background:var(--sidebar);border:1px solid var(--border);
   padding:3px 9px;border-radius:999px;white-space:nowrap;
 }
+.th-head-actions{
+  display:flex;align-items:center;gap:8px;flex:none;
+}
 .head-action-btn{
   display:inline-flex;align-items:center;gap:6px;
   height:30px;padding:0 11px;border-radius:8px;
   border:1px solid var(--border);background:var(--sheet);color:var(--ink);
   font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;
-  transition:background .12s ease,border-color .12s ease;
 }
 .head-action-btn:hover{background:var(--subtle);border-color:var(--border-strong)}
+.head-action-btn.ar-pill{border-radius:999px;padding:0 12px}
+.head-action-btn.ar-pill.draft{border-color:var(--ink);background:var(--subtle);color:var(--ink)}
+.head-action-btn.ar-pill.on{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+.head-action-btn.ar-pill.on:hover{background:#27272A;border-color:#27272A}
+
+/* Per-Room Auto-Reply Settings Panel (Pure #FAFAFA/#FFFFFF, uniform 1px border, ZERO fingernail border) */
+.ar-panel{
+  flex:none;
+  margin:10px 24px 0;
+  padding:12px 15px;
+  background:var(--sidebar);
+  border:1px solid var(--border);
+  border-radius:12px;
+  display:flex;flex-direction:column;gap:9px;
+}
+.ar-panel-top{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.ar-title-group{
+  display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;
+}
+.ar-title{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;
+}
+.ar-safety-hint{
+  font-size:11px;font-weight:550;color:var(--faint);
+  background:var(--sheet);border:1px solid var(--border);
+  padding:2px 8px;border-radius:999px;white-space:nowrap;
+}
+.ar-seg{
+  display:inline-flex;align-items:center;gap:2px;
+  background:var(--sheet);border:1px solid var(--border);
+  border-radius:999px;padding:2px;
+}
+.ar-seg-btn{
+  border:0;background:transparent;color:var(--muted);
+  font:inherit;font-size:11.5px;font-weight:600;
+  padding:4px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  transition:background .12s ease,color .12s ease;
+}
+.ar-seg-btn:hover{color:var(--ink)}
+.ar-seg-btn.on{background:var(--ink);color:#FFFFFF}
+
+.ar-panel-mid{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.ar-tone-row{
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.ar-tone-label{
+  font-size:11.5px;font-weight:650;color:var(--muted);margin-right:2px;white-space:nowrap;
+}
+.ar-tone-btn{
+  border:1px solid var(--border);background:var(--sheet);color:var(--muted);
+  font:inherit;font-size:11.5px;font-weight:580;
+  padding:3px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  transition:background .12s ease,color .12s ease,border-color .12s ease;
+}
+.ar-tone-btn:hover{color:var(--ink);border-color:var(--border-strong)}
+.ar-tone-btn.on{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+
+.ar-tr-check{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:600;color:var(--body);
+  cursor:pointer;user-select:none;white-space:nowrap;
+}
+.ar-tr-check input{
+  accent-color:var(--ink);width:14px;height:14px;margin:0;cursor:pointer;
+}
+
+.ar-panel-bot{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.ar-instr-input{
+  flex:1;min-width:220px;height:34px;
+  background:var(--sheet);border:1px solid var(--border-strong);border-radius:9px;
+  padding:0 11px;font:inherit;font-size:12.5px;color:var(--ink);outline:none;
+  transition:border-color .12s ease;
+}
+.ar-instr-input:focus{border-color:var(--ink)}
+.ar-instr-input::placeholder{color:var(--faint)}
+.ar-actions{
+  display:flex;align-items:center;gap:6px;flex:none;
+}
+.ar-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:34px;padding:0 12px;border-radius:8px;
+  border:1px solid var(--border-strong);background:var(--sheet);color:var(--ink);
+  font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:background .12s ease,border-color .12s ease;
+}
+.ar-btn:hover{background:var(--subtle);border-color:var(--ink)}
+.ar-btn.primary{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+.ar-btn.primary:hover{background:#27272A}
+
+.out-ar-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:600;color:rgba(255,255,255,0.88);
+  margin-bottom:2px;
+}
+.ar-draft-banner{
+  background:var(--sidebar);border:1px solid var(--border-strong);border-radius:10px;
+  padding:9px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.ar-draft-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ar-draft-kicker{font-size:11px;font-weight:700;color:var(--ink)}
+.ar-draft-text{font-size:12.5px;color:var(--body);line-height:1.45}
 
 /* Voice Briefing Status Banner */
 .voice-banner{
@@ -259,11 +377,11 @@ html,body{
 /* Message Stream */
 .msg-scroll{
   flex:1;min-height:0;overflow-y:auto;
-  padding:20px 24px 16px;
+  padding:16px 24px 14px;
 }
 .msg-inner{
   max-width:740px;margin:0 auto;
-  display:flex;flex-direction:column;gap:14px;
+  display:flex;flex-direction:column;gap:12px;
 }
 .msg-row{display:flex;flex-direction:column;max-width:82%}
 .msg-row.in{align-self:flex-start;align-items:flex-start}
@@ -508,11 +626,56 @@ html,body{
           <span class="bridge-badge" id="activeBridgeBadge" hidden></span>
           <span class="lang-pair-pill" id="activeLangPair" hidden></span>
         </div>
-        <button type="button" class="head-action-btn" id="btnReadThread">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          <span id="readThreadLabel">음성으로 읽기</span>
-        </button>
+        <div class="th-head-actions">
+          <button type="button" class="head-action-btn ar-pill" id="btnAutoReplyToggle">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="autoReplyToggleLabel">자동 응답 설정</span>
+          </button>
+          <button type="button" class="head-action-btn" id="btnReadThread">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <span id="readThreadLabel">음성으로 읽기</span>
+          </button>
+        </div>
       </div>
+
+      <section class="ar-panel" id="autoReplyPanel" aria-label="이 방의 자동 응답 설정" hidden>
+        <div class="ar-panel-top">
+          <div class="ar-title-group">
+            <span class="ar-title">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+              <span id="arPanelTitle">이 방의 자동 응답 설정</span>
+            </span>
+            <span class="ar-safety-hint" id="arSafetyHint">비밀 서랍 0B 격리 · 금전/단체 자동 보류</span>
+          </div>
+          <div class="ar-seg" id="arModeSeg" role="group" aria-label="자동 응답 모드">
+            <button type="button" class="ar-seg-btn" data-mode="off" id="arModeOff">꺼짐</button>
+            <button type="button" class="ar-seg-btn" data-mode="draft_only" id="arModeDraft">초안만 준비</button>
+            <button type="button" class="ar-seg-btn" data-mode="auto_send" id="arModeAuto">자동 응답</button>
+          </div>
+        </div>
+
+        <div class="ar-panel-mid">
+          <div class="ar-tone-row" id="arToneRow">
+            <span class="ar-tone-label" id="arToneLabel">말투</span>
+            <button type="button" class="ar-tone-btn" data-tone="polite" id="arTonePolite">정중한 존댓말</button>
+            <button type="button" class="ar-tone-btn" data-tone="business" id="arToneBusiness">간결한 비즈니스</button>
+            <button type="button" class="ar-tone-btn" data-tone="friendly" id="arToneFriendly">친근한 말투</button>
+            <button type="button" class="ar-tone-btn" data-tone="casual" id="arToneCasual">편한 반말</button>
+          </div>
+          <label class="ar-tr-check" for="arAutoTranslateCheck">
+            <input type="checkbox" id="arAutoTranslateCheck" checked>
+            <span id="arAutoTranslateLabel">상대 언어로 자동 번역 발송</span>
+          </label>
+        </div>
+
+        <div class="ar-panel-bot">
+          <input type="text" class="ar-instr-input" id="arInstructionInput" placeholder="이 방에서만 지킬 맞춤 지침을 입력하세요 (예: 화요일 오전 10시 미팅 가능하다고 안내하기)" aria-label="이 방 전용 지침">
+          <div class="ar-actions">
+            <button type="button" class="ar-btn primary" id="btnSaveAutoReply">규칙 저장</button>
+            <button type="button" class="ar-btn" id="btnTestAutoReply">수신 테스트</button>
+          </div>
+        </div>
+      </section>
 
       <div class="voice-banner" id="voiceBanner" hidden>
         <div class="voice-banner-left">
@@ -534,6 +697,13 @@ html,body{
 
       <div class="composer-dock">
         <div class="composer-wrap">
+          <div class="ar-draft-banner" id="arDraftBanner" hidden>
+            <div class="ar-draft-body">
+              <div class="ar-draft-kicker" id="arDraftKicker">자동 준비된 답장 초안</div>
+              <div class="ar-draft-text" id="arDraftText"></div>
+            </div>
+            <button type="button" class="ar-btn" id="btnUseAutoDraft">입력창에 넣기</button>
+          </div>
           <div class="quick-row" id="quickRow"></div>
 
           <div class="draft-preview" id="draftPreviewBox" hidden>
@@ -583,6 +753,14 @@ let INBOX_DATA = null;
 let ACTIVE_DETAIL = null;
 let DRAFT_TIMER = null;
 const SHOW_ORIG_SET = new Set();
+const AR_PANEL_OPEN_MAP = new Map();
+const AR_TEST_COUNT_MAP = new Map();
+let AR_FORM_STATE = {
+  mode: "off",
+  tone: "polite",
+  instruction: "",
+  auto_translate_reply: true,
+};
 
 const I18N = {
   ko: {
@@ -597,7 +775,12 @@ const I18N = {
     hideOrig: "원문 숨기기",
     translatedTag: "자동 번역됨",
     sentOrigPrefix: "내 한국어 초안: ",
+    autoRepliedBasisPrefix: "내 한국어 지침 기반: ",
+    autoRepliedTag: "자동 응답됨 · 방 지침 적용 · 내 한국어 지침 기반",
+    autoRepliedTagSimple: "자동 응답됨 · 방 지침 적용",
     sealEye: "본체 도장 확인 필요",
+    sealEyeAutoSensitive: "본체 도장 대기 (민감 요청 감지 — 자동 응답 보류)",
+    sealEyeAutoGroup: "본체 도장 대기 (단체 채널 — 자동 응답 보류)",
     sealApprove: "도장 찍고 전송",
     sealCancel: "보류",
     emptyList: "표시할 대화가 없습니다.",
@@ -607,6 +790,22 @@ const I18N = {
     draftSrcPrefix: "내 원문: ",
     trBtnEn: "영어로 번역 전송",
     trBtnKo: "한국어로 번역 전송",
+    arPanelTitle: "이 방의 자동 응답 설정",
+    arSafetyHint: "비밀 서랍 0B 격리 · 금전/단체 자동 보류",
+    arModeOff: "꺼짐",
+    arModeDraft: "초안만 준비",
+    arModeAuto: "자동 응답",
+    arToneLabel: "말투",
+    arTonePolite: "정중한 존댓말",
+    arToneBusiness: "간결한 비즈니스",
+    arToneFriendly: "친근한 말투",
+    arToneCasual: "편한 반말",
+    arAutoTranslateLabel: "상대 언어로 자동 번역 발송",
+    arInstrPlaceholder: "이 방에서만 지킬 맞춤 지침을 입력하세요 (예: 화요일 오전 10시 미팅 가능하다고 안내하기)",
+    arSaveBtn: "규칙 저장",
+    arTestBtn: "수신 테스트",
+    arDraftKicker: "자동 준비된 답장 초안",
+    arUseDraft: "입력창에 넣기",
     filters: {
       all: "전체",
       unread: "안 읽음",
@@ -629,7 +828,12 @@ const I18N = {
     hideOrig: "Hide original",
     translatedTag: "Auto-translated",
     sentOrigPrefix: "Original draft: ",
+    autoRepliedBasisPrefix: "Instruction basis: ",
+    autoRepliedTag: "Auto-replied · Room rule applied · Korean instruction basis",
+    autoRepliedTagSimple: "Auto-replied · Room rule applied",
     sealEye: "Native Seal Required",
+    sealEyeAutoSensitive: "Native Seal Pending (Sensitive Request — Auto-Reply Held)",
+    sealEyeAutoGroup: "Native Seal Pending (Group Channel — Auto-Reply Held)",
     sealApprove: "Approve Seal & Send",
     sealCancel: "Hold",
     emptyList: "No conversations in this filter.",
@@ -639,6 +843,22 @@ const I18N = {
     draftSrcPrefix: "Original: ",
     trBtnEn: "Send in English",
     trBtnKo: "Send in Korean",
+    arPanelTitle: "Room Auto-Reply Settings",
+    arSafetyHint: "Zero hush access · Sensitive & group auto-hold",
+    arModeOff: "Off",
+    arModeDraft: "Draft Only",
+    arModeAuto: "Auto-Reply",
+    arToneLabel: "Tone",
+    arTonePolite: "Polite",
+    arToneBusiness: "Business",
+    arToneFriendly: "Friendly",
+    arToneCasual: "Casual",
+    arAutoTranslateLabel: "Auto-translate reply to peer language",
+    arInstrPlaceholder: "Room-specific auto-reply instruction (e.g. Confirm Tuesday 10 AM & request portfolio)",
+    arSaveBtn: "Save Rule",
+    arTestBtn: "Test Incoming",
+    arDraftKicker: "Prepared Auto-Reply Draft",
+    arUseDraft: "Use in Composer",
     filters: {
       all: "All",
       unread: "Unread",
@@ -704,6 +924,10 @@ function sealCheckSvg() {
   return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>';
 }
 
+function autoReplySvg() {
+  return '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+}
+
 function applyStaticLabels() {
   $("backLabel").textContent = t("back");
   $("pageTitle").textContent = t("title");
@@ -713,6 +937,22 @@ function applyStaticLabels() {
   $("readThreadLabel").textContent = t("readThread");
   $("replyInput").placeholder = t("placeholder");
   $("promoBannerText").textContent = t("promoBanner");
+  $("arPanelTitle").textContent = t("arPanelTitle");
+  $("arSafetyHint").textContent = t("arSafetyHint");
+  $("arModeOff").textContent = t("arModeOff");
+  $("arModeDraft").textContent = t("arModeDraft");
+  $("arModeAuto").textContent = t("arModeAuto");
+  $("arToneLabel").textContent = t("arToneLabel");
+  $("arTonePolite").textContent = t("arTonePolite");
+  $("arToneBusiness").textContent = t("arToneBusiness");
+  $("arToneFriendly").textContent = t("arToneFriendly");
+  $("arToneCasual").textContent = t("arToneCasual");
+  $("arAutoTranslateLabel").textContent = t("arAutoTranslateLabel");
+  $("arInstructionInput").placeholder = t("arInstrPlaceholder");
+  $("btnSaveAutoReply").textContent = t("arSaveBtn");
+  $("btnTestAutoReply").textContent = t("arTestBtn");
+  $("arDraftKicker").textContent = t("arDraftKicker");
+  $("btnUseAutoDraft").textContent = t("arUseDraft");
   $("btnLangKo").classList.toggle("on", CURRENT_LANG === "ko");
   $("btnLangEn").classList.toggle("on", CURRENT_LANG === "en");
 }
@@ -765,6 +1005,11 @@ function renderThreadList() {
     card.dataset.threadId = th.id;
 
     const tags = [`<span class="plat-tag">${escapeHtml(th.platform_label)}</span>`];
+    if (th.auto_reply && th.auto_reply.mode === "auto_send" && th.auto_reply.badge_label) {
+      tags.push(`<span class="ar-mini-tag on">${escapeHtml(th.auto_reply.badge_label)}</span>`);
+    } else if (th.auto_reply && th.auto_reply.mode === "draft_only" && th.auto_reply.badge_label) {
+      tags.push(`<span class="ar-mini-tag">${escapeHtml(th.auto_reply.badge_label)}</span>`);
+    }
     if (th.auto_translate_active) {
       tags.push(`<span class="tr-mini-tag">${CURRENT_LANG === "en" ? "Auto-Translate" : "자동 번역"}</span>`);
     }
@@ -795,11 +1040,47 @@ function renderThreadList() {
   }
 }
 
+function syncAutoReplyPanelUI() {
+  const th = ACTIVE_DETAIL?.thread;
+  if (!th) return;
+  const ar = th.auto_reply || { mode: "off", tone: "polite", instruction: "", auto_translate_reply: true, header_label: "자동 응답 설정" };
+
+  // Header toggle pill
+  const tog = $("btnAutoReplyToggle");
+  tog.classList.toggle("on", ar.mode === "auto_send");
+  tog.classList.toggle("draft", ar.mode === "draft_only");
+  $("autoReplyToggleLabel").textContent = ar.header_label || (CURRENT_LANG === "en" ? "Auto-Reply" : "자동 응답 설정");
+
+  // Default panel visibility: auto-open on active rooms unless explicitly toggled by user
+  if (!AR_PANEL_OPEN_MAP.has(th.id)) {
+    AR_PANEL_OPEN_MAP.set(th.id, ar.mode !== "off");
+  }
+  const panelOpen = Boolean(AR_PANEL_OPEN_MAP.get(th.id)) && !th.is_promo;
+  $("autoReplyPanel").hidden = !panelOpen;
+
+  // Sync mode/tone/check/input
+  for (const b of document.querySelectorAll("#arModeSeg .ar-seg-btn")) {
+    b.classList.toggle("on", b.dataset.mode === AR_FORM_STATE.mode);
+  }
+  for (const b of document.querySelectorAll("#arToneRow .ar-tone-btn")) {
+    b.classList.toggle("on", b.dataset.tone === AR_FORM_STATE.tone);
+  }
+  $("arAutoTranslateCheck").checked = Boolean(AR_FORM_STATE.auto_translate_reply);
+  $("arInstructionInput").value = AR_FORM_STATE.instruction || "";
+}
+
 function renderActiveThread() {
   if (!ACTIVE_DETAIL || !ACTIVE_DETAIL.ok) return;
   const th = ACTIVE_DETAIL.thread;
   const msgs = ACTIVE_DETAIL.messages || [];
   const seals = ACTIVE_DETAIL.pending_seals || [];
+  const arRule = ACTIVE_DETAIL.auto_reply_rule || th.auto_reply || {};
+  AR_FORM_STATE = {
+    mode: arRule.mode || "off",
+    tone: arRule.tone || "polite",
+    instruction: arRule.instruction || "",
+    auto_translate_reply: arRule.auto_translate_reply !== undefined ? Boolean(arRule.auto_translate_reply) : true,
+  };
 
   $("activePeerName").textContent = th.peer_name;
   $("activePeerHandle").textContent = th.peer_handle || "";
@@ -816,6 +1097,7 @@ function renderActiveThread() {
   }
 
   $("promoBanner").hidden = !th.is_promo;
+  syncAutoReplyPanelUI();
 
   // Render message bubbles
   const stream = $("msgStream");
@@ -868,13 +1150,22 @@ function renderActiveThread() {
         foot.append(ob);
       }
       bubble.append(foot);
-    } else if (m.direction === "out" && m.original_draft && m.original_draft !== m.text) {
+    } else if (m.direction === "out" && (m.auto_replied || (m.original_draft && m.original_draft !== m.text))) {
       const foot = document.createElement("div");
       foot.className = "msg-tr-foot";
-      const note = document.createElement("div");
-      note.className = "out-orig-note";
-      note.textContent = t("sentOrigPrefix") + m.original_draft;
-      foot.append(note);
+      if (m.auto_replied) {
+        const arTag = document.createElement("div");
+        arTag.className = "out-ar-badge";
+        const hasBasis = Boolean(m.original_draft && m.original_draft !== m.text);
+        arTag.innerHTML = `${autoReplySvg()}<span>${escapeHtml(hasBasis ? t("autoRepliedTag") : t("autoRepliedTagSimple"))}</span>`;
+        foot.append(arTag);
+      }
+      if (m.original_draft && m.original_draft !== m.text) {
+        const note = document.createElement("div");
+        note.className = "out-orig-note";
+        note.textContent = (m.auto_replied ? t("autoRepliedBasisPrefix") : t("sentOrigPrefix")) + m.original_draft;
+        foot.append(note);
+      }
       bubble.append(foot);
     }
 
@@ -889,8 +1180,12 @@ function renderActiveThread() {
     const card = document.createElement("div");
     card.className = "seal-card";
     const pills = (s.reason_labels || []).map(lbl => `<span class="seal-reason-pill">${escapeHtml(lbl)}</span>`).join("");
+    const reasons = s.reasons || [];
+    let eyeTxt = t("sealEye");
+    if (reasons.includes("auto_reply_sensitive_request")) eyeTxt = t("sealEyeAutoSensitive");
+    else if (reasons.includes("group_channel_auto_reply_held")) eyeTxt = t("sealEyeAutoGroup");
     card.innerHTML =
-      `<div class="seal-eye">${sealCheckSvg()}<span>${escapeHtml(t("sealEye"))}</span></div>` +
+      `<div class="seal-eye">${sealCheckSvg()}<span>${escapeHtml(eyeTxt)}</span></div>` +
       `<div class="seal-reasons">${pills}</div>` +
       `<div class="seal-preview">${escapeHtml(s.preview_text)}</div>` +
       `<div class="seal-actions">` +
@@ -932,6 +1227,16 @@ function renderActiveThread() {
       scheduleDraftPreview();
     };
     qr.append(chip);
+  }
+
+  // Auto-reply prepared draft banner (draft_only mode)
+  const arDraft = ACTIVE_DETAIL.auto_reply_draft;
+  const draftBanner = $("arDraftBanner");
+  if (arDraft && arDraft.text && AR_FORM_STATE.mode === "draft_only") {
+    $("arDraftText").textContent = arDraft.text;
+    draftBanner.hidden = false;
+  } else {
+    draftBanner.hidden = true;
   }
 
   // Foreign-room outbound translate toggle
@@ -1068,6 +1373,110 @@ $("btnReadThread").onclick = async () => {
   }
 };
 $("btnCloseVoiceBanner").onclick = () => { $("voiceBanner").hidden = true; };
+
+$("btnAutoReplyToggle").onclick = () => {
+  if (!ACTIVE_THREAD_ID) return;
+  const cur = Boolean(AR_PANEL_OPEN_MAP.get(ACTIVE_THREAD_ID));
+  AR_PANEL_OPEN_MAP.set(ACTIVE_THREAD_ID, !cur);
+  syncAutoReplyPanelUI();
+};
+
+for (const btn of document.querySelectorAll("#arModeSeg .ar-seg-btn")) {
+  btn.onclick = () => {
+    AR_FORM_STATE.mode = btn.dataset.mode;
+    syncAutoReplyPanelUI();
+  };
+}
+for (const btn of document.querySelectorAll("#arToneRow .ar-tone-btn")) {
+  btn.onclick = () => {
+    AR_FORM_STATE.tone = btn.dataset.tone;
+    syncAutoReplyPanelUI();
+  };
+}
+$("arAutoTranslateCheck").onchange = () => {
+  AR_FORM_STATE.auto_translate_reply = Boolean($("arAutoTranslateCheck").checked);
+};
+$("arInstructionInput").addEventListener("input", () => {
+  AR_FORM_STATE.instruction = $("arInstructionInput").value;
+});
+
+$("btnSaveAutoReply").onclick = async () => {
+  if (!ACTIVE_THREAD_ID) return;
+  AR_FORM_STATE.instruction = $("arInstructionInput").value.trim();
+  const r = await api("/api/messages/auto-reply", {
+    method: "POST",
+    body: {
+      action: "set",
+      thread_id: ACTIVE_THREAD_ID,
+      mode: AR_FORM_STATE.mode,
+      tone: AR_FORM_STATE.tone,
+      instruction: AR_FORM_STATE.instruction,
+      auto_translate_reply: AR_FORM_STATE.auto_translate_reply,
+    },
+  });
+  if (r.ok) {
+    if (r.group_guard_notice) {
+      showToast(CURRENT_LANG === "en" ? "Saved — group channels always confirm via Native Seal." : "저장됨 · 단체 채널은 안전을 위해 본체 도장 확인을 거칩니다.");
+    } else {
+      showToast(CURRENT_LANG === "en" ? "Room auto-reply rule saved." : "이 방의 자동 응답 규칙을 저장했습니다.");
+    }
+    await loadInbox(true);
+    await loadThread(ACTIVE_THREAD_ID, false);
+  } else {
+    showToast(r.error || "저장 오류");
+  }
+};
+
+$("btnTestAutoReply").onclick = async () => {
+  if (!ACTIVE_THREAD_ID) return;
+  // Save current edited rule first so the test immediately reflects user edits
+  AR_FORM_STATE.instruction = $("arInstructionInput").value.trim();
+  await api("/api/messages/auto-reply", {
+    method: "POST",
+    body: {
+      action: "set",
+      thread_id: ACTIVE_THREAD_ID,
+      mode: AR_FORM_STATE.mode,
+      tone: AR_FORM_STATE.tone,
+      instruction: AR_FORM_STATE.instruction,
+      auto_translate_reply: AR_FORM_STATE.auto_translate_reply,
+    },
+  });
+  const cnt = AR_TEST_COUNT_MAP.get(ACTIVE_THREAD_ID) || 0;
+  const scenario = (cnt % 2 === 1) ? "sensitive" : "normal";
+  AR_TEST_COUNT_MAP.set(ACTIVE_THREAD_ID, cnt + 1);
+
+  const r = await api("/api/messages/auto-reply/test", {
+    method: "POST",
+    body: { thread_id: ACTIVE_THREAD_ID, scenario },
+  });
+  if (r.ok) {
+    const ar = r.auto_reply || {};
+    if (ar.outcome === "sent") {
+      showToast(CURRENT_LANG === "en" ? "Incoming tested — auto-replied per room rule." : "수신 테스트 완료 · 방 지침대로 자동 응답했습니다.");
+    } else if (ar.outcome === "held_for_seal") {
+      showToast(CURRENT_LANG === "en" ? "Sensitive/group request detected — held for Native Seal." : "민감/단체 요청 감지 · 자동 발송을 중단하고 본체 도장으로 보류했습니다.");
+    } else if (ar.outcome === "draft_ready") {
+      showToast(CURRENT_LANG === "en" ? "Auto-reply draft prepared below." : "방 지침에 맞춰 답장 초안을 준비했습니다.");
+    } else if (ar.outcome === "skipped_cooldown") {
+      showToast(CURRENT_LANG === "en" ? "Loop guard: cooldown active (no duplicate reply)." : "무한 루프 차단 · 쿨다운 중이라 자동 응답을 건너뛰었습니다.");
+    } else {
+      showToast(CURRENT_LANG === "en" ? "Incoming message received (auto-reply is off)." : "새 메시지 수신 완료 (이 방은 자동 응답 꺼짐).");
+    }
+    await loadInbox(true);
+    await loadThread(ACTIVE_THREAD_ID, false);
+  } else {
+    showToast(r.error || "테스트 오류");
+  }
+};
+
+$("btnUseAutoDraft").onclick = async () => {
+  const arDraft = ACTIVE_DETAIL?.auto_reply_draft;
+  if (!arDraft || !arDraft.text) return;
+  $("replyInput").value = arDraft.korean_basis || arDraft.text;
+  $("replyInput").focus();
+  await refreshDraftPreview();
+};
 
 $("btnVoiceReply").onclick = () => {
   const th = ACTIVE_DETAIL?.thread;

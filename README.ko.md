@@ -19,7 +19,7 @@ cd kordel
 
 - **지원 환경:** Apple Silicon macOS 14 이상 (macOS 26에서는 내장 온디바이스 `apple-llm` 자동 활성화)
 - **런타임:** Python 3.12+ 표준 라이브러리 + 네이티브 Swift 헬퍼 (외부 pip 의존성 0개)
-- **커널 검증:** 31종 결정론 MCP 시스템콜 · SQLite SHA-256 해시 사슬 장부 · 19대 졸업 시험 (`120/120` 통과)
+- **커널 검증:** 31종 결정론 MCP 시스템콜 · SQLite SHA-256 해시 사슬 장부 · 19대 졸업 시험 (`123/123` 통과)
 - **라이선스:** Apache 2.0
 
 ---
@@ -51,6 +51,7 @@ AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복
 - **5대 메신저 올인원 로컬 통합 (외부 클라우드 비밀번호 저장 0건):** **카카오톡**(안드로이드 보조기기 `KORDEL1` HMAC 브리지 및 맥 비포커스 AXUIElement/OCR 백그라운드 연동), **인스타그램 DM** · **X DM**(로그인된 내 맥 로컬 브라우저 DOM 스냅샷 정규화 `normalize_web_dm_dom`), **슬랙**, **텔레그램**을 좌측 사이드바(`오늘 · 메신저 · 라운지 · 코딩 작업실`)에서 순백 2단 인박스로 한눈에 봅니다.
 - **광고성 알림톡 · 스팸 DM 자동 격리 (`PromoSpamClassifier`):** 카톡 `(광고)`·`무료수신거부` 쿠폰 알림톡과 인스타/X 스캠·홍보 DM을 자동 판별(`is_promo=True`)해 기본 수신함(`전체`, `안 읽음`)에서는 숨기고 **`광고 격리됨`** 탭으로 분리 보관합니다.
 - **해외 DM 수신 & 발신 양방향 자동 번역 (`LocaleAutoTranslator`):** 외국어 DM은 말풍선 안에서 자연스러운 한국어로 자동 번역(`원문 보기` 토글 지원)되며, 답장 입력 시 **`영어로 번역 전송`** 토글로 실시간 번역 미리보기(`/api/messages/translate-draft`)를 대조한 뒤 보낼 수 있습니다.
+- **채팅방별 맞춤 자동 응답 & 4대 안전 울타리 (`messenger_auto_reply_rule` · `AutoReplySafetyGate`):** 전체 일괄 봇이 아니라 **각 채팅방(대화 상대)마다 개별적으로** `꺼짐(기본값)` · `초안만 준비` · `자동 응답` 모드와 말투(`정중한 존댓말` · `간결한 비즈니스` · `친근한 말투` · `편한 반말`), 방 전용 지침, `상대 언어로 자동 번역 발송` 여부를 설정합니다(`GET/POST /api/messages/auto-reply` 및 `kordel_messenger_hub` `get_auto_reply` / `set_auto_reply` / `trigger_auto_reply`). 금전·계좌·계약 확정·민감 정보 요청이나 다인 단체 채널은 자동 발송을 즉시 중단하고 균일 `1px` **`본체 도장`** 대기(`held_for_seal`)로 승격하며, 광고 알림톡 무응답·쿨다운(`cooldown_sec`)/시간당 한도(`max_per_hour`) 루프 차단·비밀 서랍(`hush=1`) 0바이트 격리·독립 증인 CAS(`auto_reply:<thread_id>:<incoming_msg_id>`) 중복 발송 `0건`을 강제합니다.
 - **핸즈프리 음성 브리핑 & 고위험 `본체 도장` 게이트:** `voice_messenger.py`와 통합 메시지 테이블을 공유해 창 포커스 탈취 없이(`activate_app=False`) 안 읽은 메시지를 온디바이스 TTS로 낭독하고 `verbatim` 복창 확인 발송을 지원합니다. 1:1 일상 답장은 `IndependentWitness` SQLite CAS로 중복 없이 1회 전송되며, 단체방·공개 채널·계좌/금액/결제·파일 첨부·미확인 신규 발신자 답장은 자동으로 균일 `1px` **`본체 도장`** 확인 카드로 승격됩니다.
 
 ### 3. 통합 네이티브 라운지 & 본문·댓글 양방향 자동 번역 (`kordel_media_lounge`, `/lounge`)
@@ -89,7 +90,7 @@ codesign --verify --deep --strict dist/Kordel.app
 ./kordel app
 ./kordel maru
 
-# 19대 통합 졸업 시험 전체 검증 (120/120 체크)
+# 19대 통합 졸업 시험 전체 검증 (123/123 체크)
 ./kordel test --skip-live-cli
 ```
 

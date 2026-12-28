@@ -18,7 +18,7 @@ cd kordel
 
 - **Platform:** Apple Silicon macOS 14+ (macOS 26 unlocks built-in on-device `apple-llm`)
 - **Runtime:** Python 3.12+ standard library + native Swift helpers (zero third-party pip packages)
-- **Kernel:** 31 deterministic MCP syscalls · SQLite SHA-256 hash-chained ledger · 19 graduation test suites (`120/120` passing)
+- **Kernel:** 31 deterministic MCP syscalls · SQLite SHA-256 hash-chained ledger · 19 graduation test suites (`123/123` passing)
 - **License:** Apache 2.0
 
 ---
@@ -54,6 +54,7 @@ Never get locked into a single model or stopped by a rate limit. Connect **Claud
 - **5-Platform All-in-One Local Inbox (Zero Cloud Passwords):** Brings **KakaoTalk** (Android companion `KORDEL1` HMAC bridge + non-activating macOS AXUIElement/OCR background bridge), **Instagram DM** & **X DM** (local logged-in browser DOM snapshot normalizer `normalize_web_dm_dom`, zero unofficial cloud bot APIs), **Slack**, and **Telegram** into one pure-white two-pane inbox right from the main sidebar (`오늘 · 메신저 · 라운지 · 코딩 작업실`).
 - **Automatic Promo & Spam Quarantine (`PromoSpamClassifier`):** Detects KakaoTalk `(광고)` / `무료수신거부` coupon alimtalk and Instagram/X scam DMs (`is_promo=True`), hiding them from `All` / `Unread` and isolating them in the `Quarantined Ads` tab so only real human conversations surface.
 - **Bidirectional Inbound & Outbound Auto-Translation (`LocaleAutoTranslator`):** Translates foreign DMs in real time inside message bubbles with one-click `Show original` comparison, and provides live side-by-side outbound reply translation preview (`/api/messages/translate-draft`) before sending.
+- **Per-Room Custom Auto-Reply & 4 Safety Fences (`messenger_auto_reply_rule` · `AutoReplySafetyGate`):** Instead of a risky global bot, configure **each chat thread individually** (`Off` default · `Draft Only` · `Auto-Reply`) with per-room tone (`Polite` · `Business` · `Friendly` · `Casual`), custom room instructions, and bilingual reply translation (`GET/POST /api/messages/auto-reply` and `kordel_messenger_hub` `get_auto_reply` / `set_auto_reply` / `trigger_auto_reply`). Protected by 4 deterministic fences: (1) financial, contract, or sensitive requests automatically pause as `held_for_seal` (`Native Seal`), (2) multi-member group channels never blindly broadcast, (3) promo/spam threads stay silent and `cooldown_sec` / `max_per_hour` halt ping-pong loops, and (4) `hush=1` secret drawers remain 0-byte isolated while `IndependentWitness` CAS (`auto_reply:<thread_id>:<incoming_msg_id>`) guarantees `0` duplicate auto-replies.
 - **Hands-Free Voice Briefing & High-Risk Native Seal Gate:** Directly shares the unified inbox with `voice_messenger.py` (on-device macOS TTS briefings + `verbatim` voice read-back confirmation with `activate_app=False`). Routine verified 1:1 replies dispatch via atomic `IndependentWitness` SQLite CAS (`0` duplicate sends), while group channels, financial/payment content, attachments, or unverified senders automatically pause for a uniform `1px` **Native Seal** confirmation card.
 
 ### 3. Kordel Media & Community Lounge (`kordel_media_lounge`, `/lounge`)
@@ -92,7 +93,7 @@ codesign --verify --deep --strict dist/Kordel.app
 ./kordel app
 ./kordel maru
 
-# Run all 19 deterministic graduation test suites (120/120 checks)
+# Run all 19 deterministic graduation test suites (123/123 checks)
 ./kordel test --skip-live-cli
 ```
 

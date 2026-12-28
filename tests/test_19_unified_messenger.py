@@ -11,12 +11,14 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from sallim_os.ingest import ingest_path
 from sallim_os.ledger import Ledger
 from sallim_os.lounge import detect_lang
 from sallim_os.maru import MaruServer, seed_maru_demo
 from sallim_os.mcp_server import SallimMCPDispatcher
 from sallim_os.messenger_hub import (
     ALLOWED_PLATFORMS,
+    AutoReplySafetyGate,
     KordelMessengerHub,
     PromoSpamClassifier,
     normalize_web_dm_dom,
@@ -417,8 +419,55 @@ def run_suite_19() -> dict:
                     timeout=5,
                 ).read().decode("utf-8")
             )
+            api_ar_get = json.loads(
+                op.open(f"{srv.base_url}/api/messages/auto-reply?thread_id=thread:ig_maya", timeout=5).read().decode("utf-8")
+            )
+            api_ar_set = json.loads(
+                op.open(
+                    urllib.request.Request(
+                        f"{srv.base_url}/api/messages/auto-reply",
+                        data=json.dumps(
+                            {
+                                "thread_id": "thread:tg_seojun",
+                                "mode": "draft_only",
+                                "tone": "casual",
+                                "instruction": "지금 이동 중이니 급한 건 전화 달라고 편하게 답하기",
+                                "auto_translate_reply": False,
+                            }
+                        ).encode("utf-8"),
+                        headers=csrf_hdr,
+                        method="POST",
+                    ),
+                    timeout=5,
+                ).read().decode("utf-8")
+            )
+            api_ar_test = json.loads(
+                op.open(
+                    urllib.request.Request(
+                        f"{srv.base_url}/api/messages/auto-reply/test",
+                        data=json.dumps({"thread_id": "thread:tg_seojun", "scenario": "normal"}).encode("utf-8"),
+                        headers=csrf_hdr,
+                        method="POST",
+                    ),
+                    timeout=5,
+                ).read().decode("utf-8")
+            )
         finally:
             srv.stop()
+
+        mcp_ar_get = disp.call_tool("kordel_messenger_hub", {"action": "get_auto_reply", "thread_id": "thread:ig_maya"})
+        mcp_ar_set = disp.call_tool(
+            "kordel_messenger_hub",
+            {
+                "action": "set_auto_reply",
+                "thread_id": "thread:xdm_alex",
+                "mode": "draft_only",
+                "tone": "friendly",
+                "instruction": "화·목 오전에 미팅 가능하다고 안내하고 포트폴리오 링크 요청하기",
+                "auto_translate_reply": True,
+            },
+        )
+        mcp_ar_trig = disp.call_tool("kordel_messenger_hub", {"action": "trigger_auto_reply", "thread_id": "thread:xdm_alex"})
 
         check6_ok = (
             len(tool_names) == 31
@@ -428,11 +477,21 @@ def run_suite_19() -> dict:
             and mcp_draft.get("ok") is True
             and detect_lang(mcp_draft.get("translated_text", "")) == "en"
             and mcp_status.get("ok") is True
+            and mcp_ar_get.get("ok") is True
+            and mcp_ar_get["rule"]["mode"] == "auto_send"
+            and mcp_ar_set.get("ok") is True
+            and mcp_ar_set["rule"]["mode"] == "draft_only"
+            and mcp_ar_trig.get("ok") is True
+            and mcp_ar_trig.get("outcome") == "draft_ready"
             and 'href="/messages"' in main_html
             and "messengerUnreadBadge" in main_html
             and "통합 메신저" in msg_html
             and "음성 브리핑" in msg_html
             and "자동 번역" in msg_html
+            and "이 방의 자동 응답 설정" in msg_html
+            and "규칙 저장" in msg_html
+            and "수신 테스트" in msg_html
+            and "초안만 준비" in msg_html
             and "frame-ancestors 'none'" in msg_csp
             and int(api_state.get("messenger_unread_count", -1)) >= 0
             and api_inbox_ko.get("ok") is True
@@ -443,18 +502,264 @@ def run_suite_19() -> dict:
             and api_tr_draft.get("changed") is True
             and api_grp_seal.get("requires_seal") is True
             and api_brief.get("ok") is True
+            and api_ar_get.get("ok") is True
+            and api_ar_get["rule"]["mode"] == "auto_send"
+            and api_ar_set.get("ok") is True
+            and api_ar_set["rule"]["tone"] == "casual"
+            and api_ar_test.get("ok") is True
+            and api_ar_test["auto_reply"]["outcome"] == "draft_ready"
         )
         checks.append(
             (
-                "31번째 MCP(`kordel_messenger_hub`) · HTTP `/messages` · `/api/messages/translate-draft` · 사이드바 연동",
+                "31번째 MCP(`kordel_messenger_hub` · auto_reply 액션 포함) · HTTP `/messages` · `/api/messages/auto-reply` 연동",
                 check6_ok,
-                f"tools={len(tool_names)}, unread_badge={api_state.get('messenger_unread_count')}, seal_http={api_grp_seal.get('requires_seal')}",
+                f"tools={len(tool_names)}, unread_badge={api_state.get('messenger_unread_count')}, mcp_ar={mcp_ar_trig.get('outcome')}",
+            )
+        )
+
+        # ── 7. 채팅방별 맞춤 자동 응답 격리 (방 A `auto_send` 1회 자동 번역 발송 vs 방 B `off` 0건 + 비밀 서랍 `hush=1` 0B 격리) ──
+        ledger.create_matter("m:hush_secret", "비밀 서랍", hush=True)
+        hush_file = tmp / "secret_drawer.md"
+        hush_token = "TOPSECRET_HUSH_TOKEN_994411"
+        hush_file.write_text(f"절대 외부 발송 금지 비밀 토큰: {hush_token}", encoding="utf-8")
+        ingest_path(ledger, hush_file, matter_id="m:hush_secret")
+
+        # 방 A (해외 영어 DM 방): auto_send + 정중한 말투 + 방 지침 + 영어 자동 번역
+        ar_room_a = hub.ingest_message(
+            platform="instagram_dm",
+            sender="Elena Brooks",
+            text="Hi! Are you available to discuss the editorial icon pack?",
+            thread_id="thread:ar_room_a",
+            peer_name="Elena Brooks",
+            peer_handle="@elena.studio",
+            run_auto_reply=False,
+        )
+        hub.set_auto_reply(
+            thread_id="thread:ar_room_a",
+            mode="auto_send",
+            tone="polite",
+            instruction="화요일 오전 10시 미팅 가능하다고 답하고 포트폴리오 먼저 부탁하기",
+            auto_translate_reply=True,
+            cooldown_sec=30,
+            max_per_hour=5,
+        )
+        # 방 B (기본값 off): 자동 응답 설정하지 않음
+        hub.ingest_message(
+            platform="kakaotalk",
+            sender="윤지호",
+            text="오늘 저녁 식사 가능하세요?",
+            thread_id="thread:ar_room_b",
+            peer_name="윤지호",
+            run_auto_reply=False,
+        )
+
+        sent_before_ar = len(sent_calls)
+        in_a = hub.ingest_message(
+            platform="instagram_dm",
+            sender="Elena Brooks",
+            text="Would Tuesday morning work for a quick intro call?",
+            thread_id="thread:ar_room_a",
+            peer_name="Elena Brooks",
+        )
+        in_b = hub.ingest_message(
+            platform="kakaotalk",
+            sender="윤지호",
+            text="7시쯤 강남역 어떠세요?",
+            thread_id="thread:ar_room_b",
+            peer_name="윤지호",
+        )
+        sent_after_ar = len(sent_calls)
+        th_a = hub.get_thread("thread:ar_room_a", lang="ko")
+        th_b = hub.get_thread("thread:ar_room_b", lang="ko")
+        ar_msgs_a = [m for m in th_a["messages"] if m["direction"] == "out" and m.get("auto_replied") is True]
+        ar_msgs_b = [m for m in th_b["messages"] if m["direction"] == "out"]
+
+        check7_ok = (
+            in_a["auto_reply"]["triggered"] is True
+            and in_a["auto_reply"]["sent"] is True
+            and in_a["auto_reply"]["outcome"] == "sent"
+            and in_a["auto_reply"]["translated"] is True
+            and detect_lang(in_a["auto_reply"]["text"]) == "en"
+            and "Tuesday" in in_a["auto_reply"]["text"]
+            and "portfolio" in in_a["auto_reply"]["text"].lower()
+            and in_a["auto_reply"]["context_scope"]["hush_isolated"] is True
+            and in_a["auto_reply"]["context_scope"]["hush_bytes_read"] == 0
+            and hush_token not in in_a["auto_reply"]["text"]
+            and in_b["auto_reply"]["triggered"] is False
+            and in_b["auto_reply"]["outcome"] == "skipped_off"
+            and len(ar_msgs_a) == 1
+            and len(ar_msgs_b) == 0
+            and (sent_after_ar - sent_before_ar) == 1
+        )
+        checks.append(
+            (
+                "채팅방별 자동 응답 격리 (방 A `auto_send` 영어 자동 번역 1회 발송 vs 방 B `off` 0건 · `hush=1` 0B 격리)",
+                check7_ok,
+                f"roomA_sent={len(ar_msgs_a)}, roomB_sent={len(ar_msgs_b)}, en_reply={in_a['auto_reply']['text'][:44]}",
+            )
+        )
+
+        # ── 8. 안전 울타리 1·2: 금전/민감 요청 & 다인 단체 채널 → 자동 발송 0건 차단 & `held_for_seal`(`본체 도장`) 승격 ──
+        hub.set_auto_reply(
+            thread_id="thread:ar_room_a",
+            mode="auto_send",
+            tone="polite",
+            instruction="화요일 오전 10시 미팅 가능하다고 답하고 포트폴리오 먼저 부탁하기",
+            auto_translate_reply=True,
+            cooldown_sec=0,
+            max_per_hour=10,
+        )
+        hub.set_auto_reply(
+            thread_id="thread:slack_release",
+            mode="auto_send",
+            tone="business",
+            instruction="오늘 17:00 배포 가능하다고 안내하기",
+            auto_translate_reply=False,
+            cooldown_sec=0,
+            max_per_hour=10,
+        )
+        sent_before_gate = len(sent_calls)
+        sens_in = hub.ingest_message(
+            platform="instagram_dm",
+            sender="Elena Brooks",
+            text="계좌번호랑 계약금 50만 원 지금 보내 주세요",
+            thread_id="thread:ar_room_a",
+            peer_name="Elena Brooks",
+        )
+        grp_in = hub.ingest_message(
+            platform="slack",
+            sender="최지민",
+            text="17:00 배포 일정 공지 올려도 될까요?",
+            thread_id="thread:slack_release",
+            peer_name="#product-release",
+            is_group=True,
+            member_count=14,
+        )
+        sent_after_gate = len(sent_calls)
+
+        th_a_seals = hub.get_thread("thread:ar_room_a", lang="ko")["pending_seals"]
+        th_grp_seals = hub.get_thread("thread:slack_release", lang="ko")["pending_seals"]
+
+        check8_ok = (
+            sens_in["auto_reply"]["sent"] is False
+            and sens_in["auto_reply"]["outcome"] == "held_for_seal"
+            and sens_in["auto_reply"].get("held_for_seal") is True
+            and "auto_reply_sensitive_request" in sens_in["auto_reply"]["safety"]["reasons"]
+            and any(s["seal_id"] == sens_in["auto_reply"]["seal"]["seal_id"] for s in th_a_seals)
+            and grp_in["auto_reply"]["sent"] is False
+            and grp_in["auto_reply"]["outcome"] == "held_for_seal"
+            and "group_channel_auto_reply_held" in grp_in["auto_reply"]["safety"]["reasons"]
+            and any(s["seal_id"] == grp_in["auto_reply"]["seal"]["seal_id"] for s in th_grp_seals)
+            and (sent_after_gate - sent_before_gate) == 0
+        )
+        checks.append(
+            (
+                "자동 응답 안전 울타리 1·2: 금전/민감 요청 & 다인 단체 채널 자동 발송 0건 차단 · `held_for_seal` 본체 도장 승격",
+                check8_ok,
+                f"deliveries={sent_after_gate - sent_before_gate}, sens={sens_in['auto_reply']['outcome']}, grp={grp_in['auto_reply']['outcome']}",
+            )
+        )
+
+        # ── 9. 안전 울타리 3·4: 광고 무응답 · 쿨다운/시간당 한도 무한 루프 차단 · 동시 6스레드 CAS 중복 발송 0건 ──
+        # (a) 광고 알림톡에 실수로 auto_send를 켜도 절대 무응답!
+        hub.set_auto_reply(thread_id="thread:promo_spring", mode="auto_send", tone="polite", instruction="감사합니다", cooldown_sec=0)
+        promo_in = hub.ingest_message(
+            platform="kakaotalk",
+            sender="(광고) 봄 시즌 멤버십 특가 알림톡",
+            text="(광고) 마지막 50% 할인 쿠폰 발급! 무료수신거부 080-123-4567",
+            thread_id="thread:promo_spring",
+        )
+
+        # (b) 쿨다운(30s) & 시간당 한도(max_per_hour=2) 무한 루프 차단
+        hub.ingest_message(
+            platform="kakaotalk",
+            sender="김하린",
+            text="안녕!",
+            thread_id="thread:ar_loop",
+            peer_name="김하린",
+            run_auto_reply=False,
+        )
+        hub.set_auto_reply(
+            thread_id="thread:ar_loop",
+            mode="auto_send",
+            tone="casual",
+            instruction="지금 이동 중이니 급한 건 전화 달라고 편하게 답하기",
+            auto_translate_reply=False,
+            cooldown_sec=30,
+            max_per_hour=2,
+        )
+        sent_before_loop = len(sent_calls)
+        l1 = hub.ingest_message(platform="kakaotalk", sender="김하린", text="지금 어디야?", thread_id="thread:ar_loop", run_auto_reply=False)
+        r_l1 = hub.trigger_auto_reply(thread_id="thread:ar_loop", incoming_msg_id=l1["message_id"], now_override=10000.0)
+        l2 = hub.ingest_message(platform="kakaotalk", sender="김하린", text="어디쯤 왔어?", thread_id="thread:ar_loop", run_auto_reply=False)
+        r_l2_cool = hub.trigger_auto_reply(thread_id="thread:ar_loop", incoming_msg_id=l2["message_id"], now_override=10005.0)
+        # 40초 뒤(쿨다운 종료) 2번째 성공, 다시 40초 뒤 3번째는 max_per_hour=2 초과 차단!
+        r_l2_ok = hub.trigger_auto_reply(thread_id="thread:ar_loop", incoming_msg_id=l2["message_id"], now_override=10045.0)
+        l3 = hub.ingest_message(platform="kakaotalk", sender="김하린", text="도착하면 연락해!", thread_id="thread:ar_loop", run_auto_reply=False)
+        r_l3_limit = hub.trigger_auto_reply(thread_id="thread:ar_loop", incoming_msg_id=l3["message_id"], now_override=10090.0)
+
+        # (c) 동일 incoming_msg_id 6스레드 동시 호출 → 독립 증인 CAS(`auto_reply:<tid>:<mid>`) 정확히 1회만 발송!
+        hub.ingest_message(
+            platform="telegram",
+            sender="이준서",
+            text="자료 확인 부탁해요!",
+            thread_id="thread:ar_cas",
+            peer_name="이준서",
+            run_auto_reply=False,
+        )
+        hub.set_auto_reply(
+            thread_id="thread:ar_cas",
+            mode="auto_send",
+            tone="friendly",
+            instruction="내일 오전에 확인하고 답장드린다고 안내하기",
+            auto_translate_reply=False,
+            cooldown_sec=0,
+            max_per_hour=10,
+        )
+        cas_in = hub.ingest_message(
+            platform="telegram",
+            sender="이준서",
+            text="일정표 확인하셨나요?",
+            thread_id="thread:ar_cas",
+            run_auto_reply=False,
+        )
+
+        def _race_ar(_: int) -> dict[str, Any]:
+            return hub.trigger_auto_reply(thread_id="thread:ar_cas", incoming_msg_id=cas_in["message_id"])
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+            cas_results = list(ex.map(_race_ar, range(6)))
+
+        cas_sent = sum(1 for x in cas_results if x.get("sent") is True)
+        cas_dup = sum(1 for x in cas_results if x.get("duplicate_blocked") is True)
+        cas_slot_used = next((x.get("cas_slot", "") for x in cas_results if x.get("sent") is True), "")
+        total_loop_and_cas_deliveries = len(sent_calls) - sent_before_loop
+
+        check9_ok = (
+            promo_in["auto_reply"]["sent"] is False
+            and promo_in["auto_reply"]["outcome"] == "skipped_promo"
+            and r_l1["sent"] is True
+            and r_l2_cool["sent"] is False
+            and r_l2_cool["outcome"] == "skipped_cooldown"
+            and r_l2_ok["sent"] is True
+            and r_l3_limit["sent"] is False
+            and r_l3_limit["outcome"] == "skipped_rate_limit"
+            and cas_sent == 1
+            and cas_dup == 5
+            and cas_slot_used == f"auto_reply:thread:ar_cas:{cas_in['message_id']}"
+            and total_loop_and_cas_deliveries == 3  # r_l1(1) + r_l2_ok(1) + cas_sent(1) = 3 (중복/광고/루프 0건!)
+        )
+        checks.append(
+            (
+                "자동 응답 안전 울타리 3·4: 광고 무응답 · 쿨다운/시간당 한도 무한 루프 차단 · 6스레드 CAS 중복 발송 0건",
+                check9_ok,
+                f"promo={promo_in['auto_reply']['outcome']}, cool={r_l2_cool['outcome']}, limit={r_l3_limit['outcome']}, cas=({cas_sent} sent/{cas_dup} dup)",
             )
         )
 
     passed = sum(1 for _, ok, _ in checks if ok)
     return {
-        "suite": "19. Kordel 통합 메신저 수신함 (`/messages` · 5대 플랫폼 · 광고 격리 · 양방향 번역 · 본체 도장 CAS · 음성 연동)",
+        "suite": "19. Kordel 통합 메신저 수신함 (`/messages` · 5대 플랫폼 · 광고 격리 · 양방향 번역 · 방별 자동 응답 · 본체 도장 CAS)",
         "passed": passed,
         "total": len(checks),
         "checks": checks,
