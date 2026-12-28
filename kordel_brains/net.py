@@ -43,7 +43,7 @@ class NetError(Exception):
 
 
 _SECRET_RE = re.compile(
-    r"(sk-[A-Za-z0-9_\-]{6,}|AIza[0-9A-Za-z_\-]{8,}|ya29\.[0-9A-Za-z_\-\.]{8,}|eyJ[0-9A-Za-z_\-]{8,}\.[0-9A-Za-z_\-\.]{8,}|(?i:bearer)\s+[A-Za-z0-9._\-]{8,})"
+    r"(sk-[A-Za-z0-9_\-]{6,}|xai-[A-Za-z0-9_\-]{6,}|AIza[0-9A-Za-z_\-]{8,}|ya29\.[0-9A-Za-z_\-\.]{8,}|eyJ[0-9A-Za-z_\-]{8,}\.[0-9A-Za-z_\-\.]{8,}|(?i:bearer)\s+[A-Za-z0-9._\-]{8,})"
 )
 
 

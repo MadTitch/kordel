@@ -124,12 +124,15 @@ def plan(slots: Iterable[Slot], *, hush: bool, prompt: str = "", mode: str = "au
             continue
         skipped.append({"id": s.id, "title": s.title, "why": why})
     first_local = is_writing(prompt)
+    _relay_order = {"claude": 0, "chatgpt": 1, "codex": 2, "gemini": 3, "grok": 4}
 
     def rank(s: Slot) -> tuple[int, ...]:
         if s.id == pick:
             return (0,)
         if s.where != "device":
-            return (1 if s.cost != "metered" else 2,)
+            if s.cost != "metered":
+                return (1, _relay_order.get(s.id, 99))
+            return (2, _relay_order.get(s.id, 99))
         return (3, 0 if (s.id == "local") == first_local else 1)
 
     order.sort(key=rank)

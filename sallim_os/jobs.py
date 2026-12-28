@@ -101,6 +101,8 @@ class BrainJob:
     error: str = ""
     degraded_to_offline: bool = False
     reply_to_ask_id: str | None = None
+    routing: dict[str, Any] | None = None
+    roundtable: dict[str, Any] | None = None
     result: dict[str, Any] | None = None
     events: list[dict[str, Any]] = field(default_factory=list)
     _cancel_flag: threading.Event = field(default_factory=threading.Event, repr=False)
@@ -139,6 +141,8 @@ class BrainJob:
             "error": self.error,
             "degraded_to_offline": self.degraded_to_offline,
             "reply_to_ask_id": self.reply_to_ask_id,
+            "routing": self.routing,
+            "roundtable": self.roundtable,
             "event_count": len(self.events),
             "events": list(self.events[-20:]),
         }
@@ -383,6 +387,11 @@ class BrainJobManager:
                     job.output_text = json.dumps(res, ensure_ascii=False)
 
             job.degraded_to_offline = bool(isinstance(res, dict) and res.get("degraded_to_offline"))
+            if isinstance(res, dict):
+                if isinstance(res.get("routing"), dict):
+                    job.routing = res["routing"]
+                if isinstance(res.get("roundtable"), dict):
+                    job.roundtable = res["roundtable"]
             job.result = res if isinstance(res, dict) else {"ok": True, "raw": res}
 
             # 새로 생긴 ask / artifact 감지 이벤트 송출
@@ -440,6 +449,36 @@ class BrainJobManager:
         timeout: int,
         on_event: Callable[[dict[str, Any]], None],
     ) -> dict[str, Any]:
+        from .lounge import KordelMediaLounge, is_lounge_prompt
+        from .multi_brain import parse_prompt_directives
+
+        if is_lounge_prompt(job.prompt) and job.mode != "roundtable":
+            lounge_txt = KordelMediaLounge(self.ledger).format_chat_digest()
+            on_event({"type": "assistant_delta", "text": lounge_txt})
+            return {
+                "ok": True,
+                "outcome": "completed",
+                "final": {
+                    "ok": True,
+                    "adapter": "kordel_media_lounge",
+                    "model_label": "Kordel 라운지",
+                    "output_text": lounge_txt,
+                },
+            }
+
+        directives = parse_prompt_directives(job.prompt)
+        if job.mode == "roundtable" or directives["roundtable_requested"]:
+            return QuotaRelayOrchestrator(self.ledger).ask(
+                job.matter_id,
+                job.prompt,
+                mode="roundtable",
+                timeout=timeout,
+                on_event=on_event,
+            )
+        if directives["pinned_provider"] and job.mode in ("auto", "smart"):
+            pin = directives["pinned_provider"]
+            job.mode = "codex" if pin == "gpt" else pin
+            job.prompt = directives["cleaned_prompt"]
         orch = self.router()
         sig = inspect.signature(orch.ask)
         params = sig.parameters

@@ -25,7 +25,12 @@ from .prompting import opening
 from .result import BrainRunResult
 from .scope import Clearance, RunAborted, RunScope, ScopedDispatcher, leave_handoff, strict_receipt
 
-TITLES = {"claude": "Claude 구독", "codex": "Codex 구독"}
+TITLES = {
+    "claude": "Claude 구독",
+    "codex": "ChatGPT / GPT 구독",
+    "gemini": "Gemini 구독",
+    "grok": "Grok 구독",
+}
 _DIRS = ("~/.local/bin", "~/.claude/local", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin", "~/.bun/bin", "~/.volta/bin", "~/Library/pnpm")
 
 
@@ -48,7 +53,7 @@ def find_cli(name: str, *, home: Path | None = None, path: str | None = None) ->
 
 @dataclass
 class SubscriptionCli:
-    which: str  # claude | codex
+    which: str  # claude | codex | gemini | grok
     path: Path
     adapter: Any = None  # 시험에서만 바꾼다
 
@@ -59,6 +64,20 @@ class SubscriptionCli:
     @property
     def model_label(self) -> str:
         return TITLES[self.which]
+
+    def _make_adapter(self) -> Any:
+        if self.adapter is not None:
+            return self.adapter
+        mapping = {
+            "claude": brain.ClaudeSubscriptionAdapter,
+            "codex": brain.CodexSubscriptionAdapter,
+            "gemini": brain.GeminiSubscriptionAdapter,
+            "grok": brain.GrokSubscriptionAdapter,
+        }
+        cls = mapping.get(self.which)
+        if cls is None:
+            raise ValueError(f"unsupported subscription CLI: {self.which}")
+        return cls()
 
     def run_matter(self, ledger: Ledger, matter_id: str, prompt: str, *, run: dict[str, Any], timeout: float | None = None, on_event: Callable[[dict[str, Any]], None] | None = None, cancel: CancelToken | None = None) -> BrainRunResult:
         t0 = time.perf_counter()
@@ -73,10 +92,15 @@ class SubscriptionCli:
             first = opening(d, prompt)
         except RunAborted as exc:
             return out("blocked", error=exc.message, code=exc.code)
-        if not getattr(mcp_server, "SCOPED_SERVE", False) or (self.which == "codex" and not getattr(brain, "CODEX_LOCKED_DOWN", False)):
+        lockdown_flag = {
+            "codex": "CODEX_LOCKED_DOWN",
+            "gemini": "GEMINI_LOCKED_DOWN",
+            "grok": "GROK_LOCKED_DOWN",
+        }.get(self.which)
+        if not getattr(mcp_server, "SCOPED_SERVE", False) or (lockdown_flag and not getattr(brain, lockdown_flag, False)):
             return out("blocked", error="비밀 서랍을 가려 주는 장치가 없는 판이라 구독 CLI를 켜지 않았습니다.", code="CLI_NOT_SCOPED", relay=True)
         setattr(brain, f"{self.which.upper()}_CLI", self.path)
-        adapter = self.adapter or (brain.ClaudeSubscriptionAdapter() if self.which == "claude" else brain.CodexSubscriptionAdapter())
+        adapter = self._make_adapter()
         cancel = cancel or CancelToken()
         cancel.attach(Killer(lambda: getattr(brain, "stop_run", lambda _: None)(run["id"])))
         watch = PrivacyWatch(d, cancel)

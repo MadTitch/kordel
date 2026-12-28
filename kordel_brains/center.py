@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import threading
 import time
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from sallim_os.ledger import Ledger
+from sallim_os.multi_brain import DEFAULT_PACING, SubscriptionQuotaPacer, normalize_provider
 
 from .apple import SETTINGS_URL, UPDATE_URL
 from .cloud import PROVIDERS
@@ -25,13 +27,55 @@ from .scan import BrainScanner, Scan
 from .vault import Vault, VaultError
 
 OFFLINE = Slot("offline", 0, "모델 없이 쓰기", "device", "free", True, "찾기·상시 레시피·출고·도장은 두뇌가 하나도 없어도 됩니다.")
+SUBSCRIPTION_PROVIDERS = (
+    {
+        "id": "claude",
+        "name": "Claude",
+        "plan": "Claude Pro · Max",
+        "slot_ids": ("claude",),
+        "oauth_provider": "",
+        "api_provider": "anthropic",
+        "connect_label": "로그인",
+        "cli_cmd": "npm i -g @anthropic-ai/claude-code && claude login",
+    },
+    {
+        "id": "chatgpt",
+        "name": "ChatGPT / GPT",
+        "plan": "ChatGPT Plus · Pro",
+        "slot_ids": ("chatgpt", "codex"),
+        "oauth_provider": "chatgpt",
+        "api_provider": "openai",
+        "connect_label": "ChatGPT로 로그인",
+        "cli_cmd": "npm i -g @openai/codex && codex login",
+    },
+    {
+        "id": "gemini",
+        "name": "Gemini",
+        "plan": "Google AI Pro · Ultra",
+        "slot_ids": ("gemini",),
+        "oauth_provider": "",
+        "api_provider": "google",
+        "connect_label": "Google 계정 연결",
+        "cli_cmd": "npm i -g @google/gemini-cli && gemini",
+    },
+    {
+        "id": "grok",
+        "name": "Grok",
+        "plan": "SuperGrok · X Premium+",
+        "slot_ids": ("grok",),
+        "oauth_provider": "",
+        "api_provider": "xai",
+        "connect_label": "Grok 계정 연결",
+        "cli_cmd": "npm i -g @xai/grok-cli && grok login",
+    },
+)
 GROUPS = (
-    ("device", "이 맥에서", "무료 · 인터넷 없이 됨 · 비밀 서랍은 여기서만 처리합니다", ("apple", "local")),
-    ("cloud", "계정 연결", "키와 로그인 정보는 macOS 키체인에만 저장합니다", tuple(PROVIDERS)),
-    ("cli", "이미 쓰고 있는 구독", "터미널 도구를 설치해 둔 사람만 해당합니다", ("claude", "codex")),
+    ("cli", "구독 연결", "연결된 구독들을 자동으로 번갈아 쓰며, 한도가 차면 다음 AI가 이어받습니다", ("claude", "codex", "gemini", "grok")),
+    ("device", "이 맥의 무료 AI", "인터넷 없이 작동 · 비밀 문서 전용", ("apple", "local")),
+    ("cloud", "API 키 직접 연결", "키와 로그인 정보는 macOS 키체인에만 저장합니다", tuple(PROVIDERS)),
     ("zero", "", "", ("offline",)),
 )
-COST = {"free": "무료", "plan": "요금제에 포함", "metered": "쓴 만큼 요금"}
+COST = {"free": "무료", "plan": "구독 포함", "metered": "API 키"}
 
 
 @dataclass
@@ -63,6 +107,49 @@ class BrainCenter:
         self._jobs: dict[str, Job] = {}
         self._rest: dict[str, float] = {}  # 한도에 걸린 두뇌. 라우터를 새로 만들어도 이어진다
         self._lock = threading.Lock()
+        self._pacing: dict[str, dict[str, float]] = {
+            p: {"remaining_pct": rem, "reset_in_days": days} for p, (rem, days) in DEFAULT_PACING.items()
+        }
+        self._load_pacing_from_prefs()
+
+    def _load_pacing_from_prefs(self) -> None:
+        try:
+            raw = json.loads(self.prefs_path.read_text(encoding="utf-8"))
+            saved = raw.get("pacing") if isinstance(raw, dict) else None
+            if isinstance(saved, dict):
+                for p, rec in saved.items():
+                    key = normalize_provider(p)
+                    if key in self._pacing and isinstance(rec, dict):
+                        self._pacing[key] = {
+                            "remaining_pct": max(0.0, min(100.0, float(rec.get("remaining_pct", self._pacing[key]["remaining_pct"])))),
+                            "reset_in_days": max(0.25, float(rec.get("reset_in_days", self._pacing[key]["reset_in_days"]))),
+                        }
+        except Exception:
+            pass
+
+    def _save_pacing_to_prefs(self) -> None:
+        try:
+            self.prefs_path.parent.mkdir(parents=True, exist_ok=True)
+            data = json.loads(self.prefs_path.read_text(encoding="utf-8")) if self.prefs_path.exists() else {}
+            if not isinstance(data, dict):
+                data = {}
+            data["pacing"] = self._pacing
+            self.prefs_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    def pacing_snapshot(self) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for p, rec in self._pacing.items():
+            rem = round(float(rec["remaining_pct"]), 1)
+            days = round(float(rec["reset_in_days"]), 2)
+            out[p] = {
+                "provider": p,
+                "remaining_pct": rem,
+                "reset_in_days": days,
+                "pacing_score": round(SubscriptionQuotaPacer.compute_score(rem, days), 2),
+            }
+        return out
 
     def prefs(self) -> Prefs:
         return Prefs.load(self.prefs_path)
@@ -93,15 +180,55 @@ class BrainCenter:
             "local_catalog": catalog_view(ram_gb, free_bytes, self.scanner.models_dir),
             "prefs": {"default": pr.default, "device_only": pr.device_only, "metered_ok": list(pr.metered_ok)},
             "now": self._now(sc, pr),
+            "pacing": self.pacing_snapshot(),
+            "subscriptions": self._subscriptions(by, pr),
             "groups": [{"id": g, "title": t, "sub": sub, "cards": cards} for g, t, sub, ids in GROUPS if (cards := [self._card(by[i], pr) for i in ids if i in by and self._worth(by[i], pr)])],
             "jobs": {k: j.view() for k, j in self._jobs.items()},
             "welcome": pr == Prefs() and not self.prefs_path.exists(),
         }
 
+    def _subscriptions(self, by: dict[str, Slot], pr: Prefs) -> list[dict[str, Any]]:
+        """4대 구독(Claude · ChatGPT/GPT · Gemini · Grok) 상시 노출 요약."""
+        rows: list[dict[str, Any]] = []
+        for meta in SUBSCRIPTION_PROVIDERS:
+            linked_slot: Slot | None = None
+            for sid in meta["slot_ids"]:
+                cand = by.get(sid)
+                if cand is not None and cand.ready:
+                    linked_slot = cand
+                    break
+            api_slot = by.get(meta["api_provider"])
+            api_ready = bool(api_slot and api_slot.ready)
+            connected = linked_slot is not None or api_ready
+            active_id = linked_slot.id if linked_slot is not None else (api_slot.id if api_ready and api_slot else meta["slot_ids"][0])
+            via = "subscription" if linked_slot is not None else ("api_key" if api_ready else "none")
+            pkey = normalize_provider(meta["id"]) or meta["id"]
+            pinfo = self.pacing_snapshot().get(pkey, {"remaining_pct": 80.0, "reset_in_days": 3.0, "pacing_score": 26.7})
+            rows.append(
+                {
+                    "id": meta["id"],
+                    "pacing_key": pkey,
+                    "name": meta["name"],
+                    "plan": meta["plan"],
+                    "connected": connected,
+                    "via": via,
+                    "active_slot_id": active_id,
+                    "default": active_id == pr.default or meta["id"] == pr.default,
+                    "oauth_provider": meta["oauth_provider"],
+                    "api_provider": meta["api_provider"],
+                    "connect_label": meta["connect_label"],
+                    "cli_cmd": meta["cli_cmd"],
+                    "remaining_pct": pinfo["remaining_pct"],
+                    "reset_in_days": pinfo["reset_in_days"],
+                    "pacing_score": pinfo["pacing_score"],
+                }
+            )
+        return rows
+
     @staticmethod
     def _worth(s: Slot, pr: Prefs) -> bool:
-        """설치하지 않은 CLI는 보여 주지 않는다. 터미널을 모르는 사람에게는 할 일이 하나 더 있는 것처럼 보인다."""
-        return s.tier != 4 or s.ready or s.id == pr.default
+        """4대 구독(Claude·Codex·Gemini·Grok)과 로컬·클라우드 카드 모두 노출한다."""
+        return True
 
     def _card(self, s: Slot, pr: Prefs) -> dict[str, Any]:
         resting = self._rest.get(s.id, 0) > time.monotonic()
@@ -127,7 +254,7 @@ class BrainCenter:
     def act(self, name: str, body: dict[str, Any]) -> dict[str, Any]:
         fn = {
             "default": self._set_default, "allow": self._allow, "device-only": self._device_only, "connect": self._connect, "disconnect": self._disconnect,
-            "prepare": self._prepare, "remove": self._remove, "cancel": self._cancel, "settings": self._settings,
+            "prepare": self._prepare, "remove": self._remove, "cancel": self._cancel, "settings": self._settings, "pacing": self._set_pacing,
         }.get(name)
         if fn is None:
             return {"ok": False, "error": "모르는 동작입니다."}
@@ -145,9 +272,20 @@ class BrainCenter:
 
     def _set_default(self, b: dict[str, Any]) -> None:
         want = str(b.get("id") or "auto")
-        if want not in ("auto", "offline", "apple", "local", *PROVIDERS, "claude", "codex"):
+        if want not in ("auto", "offline", "apple", "local", *PROVIDERS, "claude", "codex", "gemini", "grok"):
             raise CenterError("모르는 두뇌입니다.")
         replace(self.prefs(), default=want).save(self.prefs_path)
+
+    def _set_pacing(self, b: dict[str, Any]) -> dict[str, Any]:
+        prov = normalize_provider(str(b.get("provider") or b.get("id") or ""))
+        if prov not in self._pacing:
+            raise CenterError("지원하지 않는 구독입니다.")
+        cur = self._pacing[prov]
+        rem = max(0.0, min(100.0, float(b.get("remaining_pct", cur["remaining_pct"]))))
+        days = max(0.25, float(b.get("reset_in_days", cur["reset_in_days"])))
+        self._pacing[prov] = {"remaining_pct": rem, "reset_in_days": days}
+        self._save_pacing_to_prefs()
+        return {"pacing": self.pacing_snapshot()[prov], "message": "사용량과 초기화 주기를 반영했습니다."}
 
     def _allow(self, b: dict[str, Any]) -> None:
         pid, pr = self._provider(b), self.prefs()

@@ -29,22 +29,47 @@ from typing import Any, Callable
 from .errors import DomainRefusal
 from .ledger import Ledger
 from .mcp_server import TOOL_DEFINITIONS
+from .multi_brain import (
+    CANONICAL_PROVIDERS,
+    PROVIDER_LABELS,
+    MultiModelRoundtable,
+    SubscriptionQuotaPacer,
+    TaskAffinityRouter,
+    normalize_provider,
+    parse_prompt_directives,
+)
 from .search import search_blocks
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SALLIM_BIN = ROOT_DIR / "kordel" if (ROOT_DIR / "kordel").exists() else ROOT_DIR / "sallim"
 STEWARD_PROMPT = Path(__file__).resolve().parent / "steward_prompt.md"
 
-# Finder에서 켠 앱은 PATH가 짧다. 실제 자리는 kordel_brains.cli.find_cli가 찾아 넣는다.
-CLAUDE_CLI = Path(shutil.which("claude") or Path.home() / ".local/bin/claude")
-CODEX_CLI = Path(shutil.which("codex") or Path.home() / ".local/bin/codex")
+# Finder에서 켠 앱은 PATH가 짧다. 실제 자리는 동적 탐색 + kordel_brains.cli.find_cli가 찾아 넣는다.
+def _resolve_cli(name: str) -> Path:
+    hit = shutil.which(name)
+    if hit:
+        return Path(hit)
+    for base in (Path.home() / ".local" / "bin", Path("/opt/homebrew/bin"), Path("/usr/local/bin")):
+        cand = base / name
+        if cand.exists():
+            return cand
+    return Path.home() / ".local" / "bin" / name
+
+
+CLAUDE_CLI = _resolve_cli("claude")
+CODEX_CLI = _resolve_cli("codex")
+GEMINI_CLI = _resolve_cli("gemini")
+GROK_CLI = _resolve_cli("grok")
 USER_CODEX_AUTH = Path.home() / ".codex" / "auth.json"
+USER_GEMINI_DIR = Path.home() / ".gemini"
+USER_GROK_DIR = Path.home() / ".grok"
 ALL_SALLIM_TOOLS = [t["name"] for t in TOOL_DEFINITIONS]
 
-# Codex는 기본으로 모델에게 셸과 이미지 열기 도구를 준다. "read-only" 샌드박스는 쓰기만 막고 이 맥의 모든 파일을 읽게 두므로
-# 비밀 서랍의 원본과 장부 DB가 MCP를 거치지 않고 그대로 나갈 수 있다(codex 0.177.3에서 확인).
-# 그래서 도구를 끄고, 이름이 바뀐 새 도구가 생겨도 읽지 못하게 파일 읽기 자체를 막는다.
+# Codex·Gemini·Grok CLI는 기본으로 셸/파일 읽기 도구를 줄 수 있다.
+# 비밀 서랍의 원본과 장부 DB가 MCP를 거치지 않고 나가지 않도록 내장 도구를 끄고 Kordel MCP만 노출한다.
 CODEX_LOCKED_DOWN = True
+GEMINI_LOCKED_DOWN = True
+GROK_LOCKED_DOWN = True
 _CODEX_OFF = (
     "shell_tool",
     "unified_exec",
@@ -60,12 +85,25 @@ _CODEX_OFF = (
     "memories",
     "goals",
 )
+_GEMINI_EXCLUDE_TOOLS = (
+    "run_shell_command",
+    "write_file",
+    "replace",
+    "read_file",
+    "read_many_files",
+    "glob",
+    "list_directory",
+    "search_file_content",
+    "web_fetch",
+    "google_web_search",
+)
 
 FORBIDDEN_API_KEYS = (
     "ANTHROPIC_API_KEY",
     "OPENAI_API_KEY",
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
+    "XAI_API_KEY",
 )
 
 
@@ -174,6 +212,52 @@ def _build_codex_config_toml(db_path: Path, *, run_id: str = "", allowed_tools: 
     for tname in tools:
         lines.append(f"[mcp_servers.sallim.tools.{tname}]")
         lines.append('approval_mode = "approve"')
+    return "\n".join(lines) + "\n"
+
+
+def _build_gemini_settings_json(
+    db_path: Path, *, run_id: str = "", allowed_tools: list[str] | None = None
+) -> dict[str, Any]:
+    """임시 격리 `.gemini/settings.json` 생성 (~/.gemini 원본 무변경, Kordel ScopedDispatcher MCP만 등록)."""
+    tools = list(allowed_tools or [t["name"] for t in TOOL_DEFINITIONS])
+    bin_path = ROOT_DIR / "kordel" if (ROOT_DIR / "kordel").exists() else SALLIM_BIN
+    server_entry: dict[str, Any] = {
+        "command": str(bin_path),
+        "args": ["mcp-serve", "--db", str(db_path.resolve())],
+        "trust": True,
+        "includeTools": tools,
+    }
+    if run_id:
+        server_entry["env"] = {"SALLIM_RUN_ID": run_id}
+    return {
+        "mcpServers": {"sallim": server_entry},
+        "tools": {"exclude": list(_GEMINI_EXCLUDE_TOOLS)},
+        "security": {"disableYoloMode": False},
+    }
+
+
+def _build_grok_config_toml(
+    db_path: Path, *, run_id: str = "", allowed_tools: list[str] | None = None
+) -> str:
+    """임시 격리 `.grok/config.toml` 생성 (~/.grok 원본 무변경, Kordel ScopedDispatcher MCP만 등록)."""
+    tools = list(allowed_tools or [t["name"] for t in TOOL_DEFINITIONS])
+    bin_path = ROOT_DIR / "kordel" if (ROOT_DIR / "kordel").exists() else SALLIM_BIN
+    lines = [
+        'approval_policy = "never"',
+        "allow_shell = false",
+        "allow_filesystem = false",
+        "",
+        "[mcp_servers.sallim]",
+        f"command = {json.dumps(str(bin_path))}",
+        f'args = ["mcp-serve", "--db", {json.dumps(str(db_path.resolve()))}]',
+        "startup_timeout_sec = 20",
+        "tool_timeout_sec = 30",
+        f"enabled_tools = {json.dumps(tools)}",
+    ]
+    if run_id:
+        lines.append("")
+        lines.append("[mcp_servers.sallim.env]")
+        lines.append(f"SALLIM_RUN_ID = {json.dumps(run_id)}")
     return "\n".join(lines) + "\n"
 
 
@@ -591,6 +675,299 @@ class CodexSubscriptionAdapter:
             )
 
 
+class GeminiSubscriptionAdapter:
+    """@google/gemini-cli 구독 어댑터 (격리 .gemini/settings.json + Kordel ScopedDispatcher MCP)."""
+
+    name = "gemini_subscription"
+    model_label = "gemini-sub"
+
+    def run(
+        self,
+        db_path: Path,
+        prompt: str,
+        *,
+        timeout: int = 90,
+        run_id: str = "",
+        on_event: Callable[[dict[str, Any]], None] | None = None,
+    ) -> BrainRunResult:
+        t0 = time.perf_counter()
+        cli_path = GEMINI_CLI if GEMINI_CLI.exists() else _resolve_cli("gemini")
+        if not cli_path.exists():
+            return BrainRunResult(
+                ok=False,
+                adapter=self.name,
+                model_label=self.model_label,
+                output_text="",
+                elapsed_ms=0,
+                quota_or_auth_issue=True,
+                error=f"gemini CLI not found at {cli_path}",
+                run_id=run_id,
+                outcome="failed",
+            )
+
+        with tempfile.TemporaryDirectory(prefix="sallim-gemini-") as tmpdir:
+            tmp = Path(tmpdir)
+            work_dir = tmp / "work"
+            gemini_dir = work_dir / ".gemini"
+            gemini_dir.mkdir(parents=True)
+            settings_path = gemini_dir / "settings.json"
+            settings_path.write_text(
+                json.dumps(_build_gemini_settings_json(db_path, run_id=run_id), ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+
+            steward_instructions = STEWARD_PROMPT.read_text(encoding="utf-8")
+            full_prompt = f"{steward_instructions}\n\n[요청]\n{prompt}"
+
+            cmd = [
+                str(cli_path),
+                "-p",
+                full_prompt,
+                "--output-format",
+                "json",
+                "--approval-mode",
+                "yolo",
+            ]
+            env = _clean_subscription_env()
+            env["GEMINI_CLI_SYSTEM_SETTINGS_PATH"] = str(settings_path)
+
+            tool_calls: list[dict[str, Any]] = []
+            try:
+                proc = subprocess.Popen(
+                    cmd,
+                    cwd=str(work_dir),
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+                watchdog = _kill_at(proc, timeout, run_id)
+                stdout_txt, stderr_txt = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=3)
+                except Exception:
+                    pass
+                watchdog.cancel()
+                return BrainRunResult(
+                    ok=False,
+                    adapter=self.name,
+                    model_label=self.model_label,
+                    output_text="",
+                    elapsed_ms=int((time.perf_counter() - t0) * 1000),
+                    quota_or_auth_issue=True,
+                    error=f"gemini CLI timeout ({timeout}s)",
+                    run_id=run_id,
+                    outcome="interrupted",
+                    tool_calls=tool_calls,
+                )
+
+            watchdog.cancel()
+            elapsed = int((time.perf_counter() - t0) * 1000)
+            stdout_txt = (stdout_txt or "").strip()
+            stderr_txt = (stderr_txt or "").strip()
+            parsed: dict[str, Any] | None = None
+            try:
+                obj = json.loads(stdout_txt)
+                if isinstance(obj, dict):
+                    parsed = obj
+            except json.JSONDecodeError:
+                pass
+
+            out_text = ""
+            if isinstance(parsed, dict):
+                out_text = str(parsed.get("response") or parsed.get("result") or parsed.get("text") or "")
+                for tc in parsed.get("tool_calls") or []:
+                    if isinstance(tc, dict):
+                        tool_calls.append(tc)
+            if not out_text:
+                out_text = stdout_txt
+            if out_text:
+                _emit(on_event, {"type": "assistant_delta", "adapter": self.model_label, "text": out_text})
+
+            lower_all = (out_text + "\n" + stderr_txt).lower()
+            quota_hit = any(
+                kw in lower_all
+                for kw in ("rate limit", "quota", "resource_exhausted", "429", "usage limit", "login", "unauthorized", "auth")
+            )
+            has_err = bool(isinstance(parsed, dict) and parsed.get("error"))
+            if proc.returncode != 0 or has_err:
+                err_msg = str((parsed or {}).get("error") or stderr_txt or out_text)[:300] or f"exit={proc.returncode}"
+                return BrainRunResult(
+                    ok=False,
+                    adapter=self.name,
+                    model_label=self.model_label,
+                    output_text=out_text,
+                    elapsed_ms=elapsed,
+                    quota_or_auth_issue=quota_hit or has_err,
+                    error=err_msg,
+                    raw_meta=parsed,
+                    run_id=run_id,
+                    outcome="failed",
+                    tool_calls=tool_calls,
+                )
+
+            return BrainRunResult(
+                ok=True,
+                adapter=self.name,
+                model_label=self.model_label,
+                output_text=out_text,
+                elapsed_ms=elapsed,
+                raw_meta=parsed,
+                run_id=run_id,
+                tool_calls=tool_calls,
+            )
+
+
+class GrokSubscriptionAdapter:
+    """xAI 공식 `grok` CLI 구독 어댑터 (격리 .grok/config.toml + Kordel ScopedDispatcher MCP)."""
+
+    name = "grok_subscription"
+    model_label = "grok-sub"
+
+    def run(
+        self,
+        db_path: Path,
+        prompt: str,
+        *,
+        timeout: int = 90,
+        run_id: str = "",
+        on_event: Callable[[dict[str, Any]], None] | None = None,
+    ) -> BrainRunResult:
+        t0 = time.perf_counter()
+        cli_path = GROK_CLI if GROK_CLI.exists() else _resolve_cli("grok")
+        if not cli_path.exists():
+            return BrainRunResult(
+                ok=False,
+                adapter=self.name,
+                model_label=self.model_label,
+                output_text="",
+                elapsed_ms=0,
+                quota_or_auth_issue=True,
+                error=f"grok CLI not found at {cli_path}",
+                run_id=run_id,
+                outcome="failed",
+            )
+
+        with tempfile.TemporaryDirectory(prefix="sallim-grok-") as tmpdir:
+            tmp = Path(tmpdir)
+            work_dir = tmp / "work"
+            grok_dir = work_dir / ".grok"
+            grok_dir.mkdir(parents=True)
+            cfg_path = grok_dir / "config.toml"
+            cfg_path.write_text(_build_grok_config_toml(db_path, run_id=run_id), encoding="utf-8")
+
+            steward_instructions = STEWARD_PROMPT.read_text(encoding="utf-8")
+            full_prompt = f"{steward_instructions}\n\n[요청]\n{prompt}"
+
+            cmd = [
+                str(cli_path),
+                "-p",
+                full_prompt,
+                "--format",
+                "json",
+            ]
+            env = _clean_subscription_env()
+            env["GROK_CONFIG_PATH"] = str(cfg_path)
+
+            tool_calls: list[dict[str, Any]] = []
+            try:
+                proc = subprocess.Popen(
+                    cmd,
+                    cwd=str(work_dir),
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+                watchdog = _kill_at(proc, timeout, run_id)
+                stdout_txt, stderr_txt = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=3)
+                except Exception:
+                    pass
+                watchdog.cancel()
+                return BrainRunResult(
+                    ok=False,
+                    adapter=self.name,
+                    model_label=self.model_label,
+                    output_text="",
+                    elapsed_ms=int((time.perf_counter() - t0) * 1000),
+                    quota_or_auth_issue=True,
+                    error=f"grok CLI timeout ({timeout}s)",
+                    run_id=run_id,
+                    outcome="interrupted",
+                    tool_calls=tool_calls,
+                )
+
+            watchdog.cancel()
+            elapsed = int((time.perf_counter() - t0) * 1000)
+            stdout_txt = (stdout_txt or "").strip()
+            stderr_txt = (stderr_txt or "").strip()
+            parsed: dict[str, Any] | None = None
+            try:
+                obj = json.loads(stdout_txt)
+                if isinstance(obj, dict):
+                    parsed = obj
+            except json.JSONDecodeError:
+                pass
+
+            out_text = ""
+            if isinstance(parsed, dict):
+                out_text = str(parsed.get("response") or parsed.get("result") or parsed.get("text") or "")
+                for tc in parsed.get("tool_calls") or []:
+                    if isinstance(tc, dict):
+                        tool_calls.append(tc)
+            if not out_text:
+                out_text = stdout_txt
+            if out_text:
+                _emit(on_event, {"type": "assistant_delta", "adapter": self.model_label, "text": out_text})
+
+            lower_all = (out_text + "\n" + stderr_txt).lower()
+            quota_hit = any(
+                kw in lower_all
+                for kw in ("rate limit", "quota", "429", "usage limit", "subscription", "credit", "login", "unauthorized", "auth")
+            )
+            has_err = bool(isinstance(parsed, dict) and parsed.get("error"))
+            if proc.returncode != 0 or has_err:
+                err_msg = str((parsed or {}).get("error") or stderr_txt or out_text)[:300] or f"exit={proc.returncode}"
+                return BrainRunResult(
+                    ok=False,
+                    adapter=self.name,
+                    model_label=self.model_label,
+                    output_text=out_text,
+                    elapsed_ms=elapsed,
+                    quota_or_auth_issue=quota_hit or has_err,
+                    error=err_msg,
+                    raw_meta=parsed,
+                    run_id=run_id,
+                    outcome="failed",
+                    tool_calls=tool_calls,
+                )
+
+            return BrainRunResult(
+                ok=True,
+                adapter=self.name,
+                model_label=self.model_label,
+                output_text=out_text,
+                elapsed_ms=elapsed,
+                raw_meta=parsed,
+                run_id=run_id,
+                tool_calls=tool_calls,
+            )
+
+
+ClaudeSubAdapter = ClaudeSubscriptionAdapter
+CodexSubAdapter = CodexSubscriptionAdapter
+GeminiSubAdapter = GeminiSubscriptionAdapter
+GrokSubAdapter = GrokSubscriptionAdapter
+
+
 class OfflineNoModelAdapter:
     """완전 오프라인 무모델 두뇌 (잠긴 서랍은 철저히 차단, 열린 건에서만 장부 검색·대조 수행)."""
 
@@ -642,17 +1019,50 @@ class OfflineNoModelAdapter:
 
 
 class QuotaRelayOrchestrator:
-    """Claude ↔ Codex 구독 이어달리기 + 오프라인 무모델 폴백 오케스트레이터."""
+    """Claude → GPT(Codex) → Gemini → Grok 4대 구독 스마트 순환·작업별 배정·합동 논의 오케스트레이터."""
 
     def __init__(self, ledger: Ledger) -> None:
         self.ledger = ledger
         self.claude = ClaudeSubscriptionAdapter()
         self.codex = CodexSubscriptionAdapter()
+        self.gemini = GeminiSubscriptionAdapter()
+        self.grok = GrokSubscriptionAdapter()
         self.offline = OfflineNoModelAdapter()
+        self.pacer = SubscriptionQuotaPacer(ledger)
+        self.affinity_router = TaskAffinityRouter(self.pacer)
+        self.roundtable = MultiModelRoundtable(
+            ledger,
+            self.pacer,
+            provider_invoker=self._invoke_provider_for_roundtable,
+            local_invoker=self._invoke_local_for_roundtable,
+        )
+
+    def _adapter_by_provider(self, prov: str) -> ClaudeSubscriptionAdapter | CodexSubscriptionAdapter | GeminiSubscriptionAdapter | GrokSubscriptionAdapter:
+        key = normalize_provider(prov)
+        return {
+            "claude": self.claude,
+            "gpt": self.codex,
+            "gemini": self.gemini,
+            "grok": self.grok,
+        }.get(key, self.claude)
+
+    def _invoke_provider_for_roundtable(self, provider: str, matter_id: str, prompt: str, timeout: int) -> dict[str, Any]:
+        adapter = self._adapter_by_provider(provider)
+        run_rec = self.ledger.start_brain_run(matter_id, adapter.name, model_label=adapter.model_label)
+        res = adapter.run(self.ledger.db_path, prompt, timeout=timeout, run_id=run_rec["id"])
+        self.ledger.complete_brain_run(
+            run_rec["id"],
+            "completed" if res.ok else "failed",
+            reason=(res.error or "roundtable_turn")[:200],
+        )
+        return res.__dict__
+
+    def _invoke_local_for_roundtable(self, matter_id: str, prompt: str) -> dict[str, Any]:
+        return self.offline.run(self.ledger, matter_id, prompt).__dict__
 
     def _run_adapter_with_receipt_check(
         self,
-        adapter: ClaudeSubscriptionAdapter | CodexSubscriptionAdapter,
+        adapter: ClaudeSubscriptionAdapter | CodexSubscriptionAdapter | GeminiSubscriptionAdapter | GrokSubscriptionAdapter,
         matter_id: str,
         prompt: str,
         *,
@@ -752,6 +1162,35 @@ class QuotaRelayOrchestrator:
         matter = self.ledger.get_matter(matter_id, include_locked=False)
         if matter is None:
             raise DomainRefusal("NOT_VISIBLE", "건을 찾을 수 없거나 잠긴 서랍입니다.")
+
+        directives = parse_prompt_directives(prompt)
+        wants_roundtable = eff_mode == "roundtable" or directives["roundtable_requested"]
+
+        if wants_roundtable:
+            _emit(on_event, {"type": "job_started", "matter_id": matter_id, "mode": "roundtable"})
+            rt = self.roundtable.run(matter_id, prompt, timeout=timeout, on_event=on_event)
+            lbl = "맥 내장 AI (비밀 서랍)" if rt.get("hush_protected") else " · ".join(rt.get("participant_labels") or ["합동 논의"]) + " 합동 논의"
+            final_rec = BrainRunResult(
+                ok=bool(rt.get("ok")),
+                adapter="multi_model_roundtable",
+                model_label=lbl,
+                output_text=str(rt.get("consensus_text") or ""),
+                elapsed_ms=0,
+                finish_receipt=bool(rt.get("ok")),
+                outcome="completed" if rt.get("ok") else "degraded_offline",
+                completed_by_model=bool(rt.get("ok") and not rt.get("hush_protected")),
+            )
+            _emit(on_event, {"type": "job_completed", "matter_id": matter_id, "outcome": final_rec.outcome, "model": lbl})
+            return {
+                "ok": bool(rt.get("ok")),
+                "outcome": final_rec.outcome,
+                "completed_by_model": final_rec.completed_by_model,
+                "degraded_to_offline": bool(rt.get("hush_protected")),
+                "roundtable": rt,
+                "chain": [final_rec.__dict__],
+                "final": final_rec.__dict__,
+            }
+
         if matter["hush"]:
             eff_mode = "offline"
 
@@ -769,13 +1208,26 @@ class QuotaRelayOrchestrator:
                 "final": res.__dict__,
             }
 
-        order: list[ClaudeSubscriptionAdapter | CodexSubscriptionAdapter] = (
-            [self.claude, self.codex]
-            if eff_mode in ("auto", "claude")
-            else [self.codex, self.claude]
-        )
+        routing = self.affinity_router.rank_providers(prompt, available=list(CANONICAL_PROVIDERS))
+        cleaned_prompt = routing["cleaned_prompt"]
+        pinned = routing["pinned_provider"]
+
+        if pinned:
+            ranked_keys = [r["provider"] for r in routing["ranked"]]
+        elif eff_mode in ("auto", "smart"):
+            ranked_keys = [r["provider"] for r in routing["ranked"]]
+        else:
+            norm_m = normalize_provider(eff_mode)
+            if norm_m in CANONICAL_PROVIDERS:
+                rest = [r["provider"] for r in routing["ranked"] if r["provider"] != norm_m]
+                ranked_keys = [norm_m, *rest]
+            else:
+                ranked_keys = [r["provider"] for r in routing["ranked"]]
+
+        order = [self._adapter_by_provider(k) for k in ranked_keys]
         chain: list[dict[str, Any]] = []
         for idx, adapter in enumerate(order):
+            prov_key = ranked_keys[idx]
             wake = self.ledger.load_wake(matter_id, include_locked=False)
             wake_ctx = (
                 f"\n[이전 인수인계표 wake v2]\n직전 두뇌: {wake['last_model']}\n가설: {wake['hypothesis']}\n"
@@ -786,11 +1238,12 @@ class QuotaRelayOrchestrator:
             full_prompt = (
                 f"대상 건 ID: {matter_id}{wake_ctx}\n"
                 f"반드시 sallim MCP 도구를 사용해 근거를 확인하고, 마치기 전에 sallim_finish(matter_id='{matter_id}', last_model='{adapter.model_label}', ...)를 호출하세요.\n"
-                f"요청: {prompt}"
+                f"요청: {cleaned_prompt}"
             )
             res = self._run_adapter_with_receipt_check(adapter, matter_id, full_prompt, timeout=timeout, on_event=on_event)
             chain.append(res.__dict__)
             if res.ok and res.finish_receipt:
+                self.pacer.record_usage(prov_key)
                 _emit(
                     on_event,
                     {"type": "job_completed", "matter_id": matter_id, "outcome": res.outcome, "model": res.model_label},
@@ -800,9 +1253,14 @@ class QuotaRelayOrchestrator:
                     "outcome": res.outcome,
                     "completed_by_model": True,
                     "degraded_to_offline": False,
+                    "routing": {**routing, "selected": prov_key, "selected_label": PROVIDER_LABELS.get(prov_key, prov_key)},
+                    "pacer": self.pacer.list_states(),
                     "chain": chain,
                     "final": res.__dict__,
                 }
+
+            if res.quota_or_auth_issue:
+                self.pacer.mark_rate_limited(prov_key)
 
             # 실패·미완료(영수증 누락) 시 res.model_label 사용(AttributeError 수정!) + system interrupted 체크포인트 기록
             next_label = order[idx + 1].model_label if idx + 1 < len(order) else self.offline.model_label
@@ -929,3 +1387,6 @@ class QuotaRelayOrchestrator:
             "fallback_used": fallback_used,
             "wake_after_stage2": wake_after_2,
         }
+
+
+BrainOrchestrator = QuotaRelayOrchestrator

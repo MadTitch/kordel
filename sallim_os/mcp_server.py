@@ -46,6 +46,7 @@ from .exe_repackager import (
 from .exporter import export_document
 from .ingest import ingest_path, is_source_changed
 from .ledger import Ledger, now_iso
+from .lounge import KORDEL_MEDIA_LOUNGE_TOOL_DEFINITION, KordelMediaLounge
 from .match import match_table_column_against_docs, resolve_table
 from .native import native_pdf_render
 from .parsers.common import q_match
@@ -166,7 +167,28 @@ PHASE3_TOOL_NAMES = (
     "kordel_coding_workshop",
     "kordel_vm_bridge",
     "kordel_voice_messenger",
+    "kordel_roundtable",
+    "kordel_media_lounge",
 )
+
+KORDEL_ROUNDTABLE_TOOL_DEFINITION: dict[str, Any] = {
+    "name": "kordel_roundtable",
+    "description": "Claude·GPT·Gemini·Grok 구독 두뇌들이 1라운드 병렬 발제 → 2라운드 교차 비평 → 3라운드 의장 합의 종합을 수행한다. 비밀 서랍(hush=1) 건에서는 원격 모델을 호출하지 않고 로컬 전용으로만 정리한다.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "matter_id": {"type": "string"},
+            "prompt": {"type": "string"},
+            "participants": {
+                "type": "array",
+                "items": {"type": "string", "enum": ["claude", "gpt", "gemini", "grok"]},
+            },
+            "chair": {"type": "string", "enum": ["claude", "gpt", "gemini", "grok"]},
+            "timeout_sec": {"type": "integer", "minimum": 5, "maximum": 180},
+        },
+        "required": ["matter_id", "prompt"],
+    },
+}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     # ── 코어 12종 ─────────────────────────────────────────────────────────
@@ -598,17 +620,19 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "required": ["matter_id", "url"],
         },
     },
-    # ── Phase 3C~3G + Phase 5 시스템 확장 6종 ─────────────────────────────
+    # ── Phase 3C~3G + Phase 5 + v3 멀티모델 확장 7종 ──────────────────────
     KORDEL_APP_CONTROL_TOOL_DEFINITION,
     KORDEL_VOICE_CALL_TOOL_DEFINITION,
     KORDEL_INSTALL_APP_TOOL_DEFINITION,
     KORDEL_CODING_WORKSHOP_TOOL_DEFINITION,
     KORDEL_VM_BRIDGE_TOOL_DEFINITION,
     KORDEL_VOICE_MESSENGER_TOOL_DEFINITION,
+    KORDEL_ROUNDTABLE_TOOL_DEFINITION,
+    KORDEL_MEDIA_LOUNGE_TOOL_DEFINITION,
 ]
 
 TOOL_MAP: dict[str, dict[str, Any]] = {t["name"]: t for t in TOOL_DEFINITIONS}
-assert len(TOOL_DEFINITIONS) == 28
+assert len(TOOL_DEFINITIONS) == 30
 assert set(CORE_TOOL_NAMES) | set(EXTENDED_TOOL_NAMES) | set(PHASE3_TOOL_NAMES) == set(TOOL_MAP.keys())
 
 
@@ -1677,6 +1701,41 @@ class SallimMCPDispatcher:
                 object_id=str(args.get("action", "")),
             )
             return res
+
+        if name == "kordel_roundtable":
+            mid = str(args.get("matter_id") or "").strip()
+            prompt = str(args.get("prompt") or "").strip()
+            if not mid or not prompt:
+                raise DomainRefusal("INVALID_ARGUMENT", "matter_id와 prompt가 필요합니다.")
+            self._require_unlocked_matter(mid)
+            from .brain import QuotaRelayOrchestrator
+
+            orch = QuotaRelayOrchestrator(self.ledger)
+            rt_res = orch.roundtable.run(
+                mid,
+                prompt,
+                participants=args.get("participants"),
+                chair=args.get("chair"),
+                timeout=int(args.get("timeout_sec") or 60),
+            )
+            self._record_step(
+                name,
+                "ok" if rt_res.get("ok") else "error",
+                object_type="roundtable",
+                object_id=mid,
+            )
+            return rt_res
+
+        if name == "kordel_media_lounge":
+            lounge = KordelMediaLounge(self.ledger)
+            lres = lounge.handle_mcp_call(args)
+            self._record_step(
+                name,
+                "ok" if lres.get("ok") else "error",
+                object_type="media_lounge",
+                object_id=str(args.get("action") or "get_digest"),
+            )
+            return lres
 
         raise DomainRefusal("INVALID_ARGUMENT", f"지원하지 않는 시스템콜: {name}")
 

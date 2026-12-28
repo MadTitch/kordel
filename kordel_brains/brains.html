@@ -6,282 +6,444 @@
 <title>두뇌 연결 센터 · Kordel</title>
 <style>
 :root{
-  --bg-canvas:#F5F5F3;
-  --bg-sheet:#FFFFFF;
-  --bg-subtle:#EFEEEA;
-  --ink-primary:#18181B;
-  --ink-secondary:#57534E;
-  --border-hairline:#E5E4DF;
-  --accent-action:#1D4ED8;
-  --accent-action-hover:#1E40AF;
-  --accent-safe:#15803D;
-  --accent-safe-bg:#F0FDF4;
-  --accent-danger:#B91C1C;
-  --font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
-  --radius-md:10px;
-  --radius-sm:8px;
+  --bg:#FAFAF9;
+  --sheet:#FFFFFF;
+  --subtle:#F4F4F2;
+  --ink:#18181B;
+  --muted:#71717A;
+  --border:#E7E5E4;
+  --ok:#15803D;
+  --ok-bg:#F0FDF4;
+  --danger:#B91C1C;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
 }
 *{box-sizing:border-box}
 html,body{
   margin:0;
-  overflow-x:clip;
-  background:var(--bg-canvas);
-  color:var(--ink-primary);
-  font:15px/1.6 var(--font-sans);
+  background:var(--bg);
+  color:var(--ink);
+  font:14px/1.55 var(--font);
   font-variant-numeric:tabular-nums;
   word-break:keep-all;
   -webkit-font-smoothing:antialiased;
 }
-main{max-width:740px;margin:0 auto;padding:40px 24px 72px}
-a.back{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  color:var(--ink-secondary);
-  text-decoration:none;
-  font-size:14px;
-  padding:4px 0;
-  transition:color .14s ease;
+main{max-width:540px;margin:0 auto;padding:28px 20px 44px}
+.back{
+  display:inline-flex;align-items:center;gap:5px;
+  color:var(--muted);text-decoration:none;font-size:13px;
+  margin-bottom:14px;transition:color .14s ease;
 }
-a.back:hover{color:var(--ink-primary)}
-h1{
-  font-size:26px;
-  font-weight:700;
-  line-height:1.28;
-  letter-spacing:-0.025em;
-  margin:14px 0 8px;
-  text-wrap:balance;
+.back:hover{color:var(--ink)}
+h1{font-size:23px;font-weight:700;letter-spacing:-0.025em;margin:0 0 5px}
+.lead{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.sec-label{
+  font-size:12px;font-weight:600;color:var(--muted);
+  margin:22px 0 8px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;
 }
-.lead{font-size:16px;margin:0;color:var(--ink-primary)}
-.lead b{font-weight:600}
-.lead .home{display:block;color:var(--ink-secondary);font-size:14px;margin-top:4px}
-.start{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
-section{margin-top:34px}
-section>header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-h2{font-size:16px;font-weight:600;margin:0;letter-spacing:-0.015em;text-wrap:balance}
-section>header p{margin:0;color:var(--ink-secondary);font-size:13px}
-.rows{background:var(--bg-sheet);border:1px solid var(--border-hairline);border-radius:var(--radius-md);overflow:hidden}
-.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;padding:14px 16px;align-items:start}
-.row+.row{border-top:1px solid var(--border-hairline)}
-.row input[type=radio]{width:17px;height:17px;margin:3px 0 0;accent-color:var(--ink-primary);cursor:pointer}
-.row .name{font-weight:600;font-size:14px;display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
-.row .cost{color:var(--ink-secondary);font-size:12px;font-weight:400;white-space:nowrap}
-.row .badge-rec{
-  color:var(--accent-safe);
-  background:var(--accent-safe-bg);
-  font-size:11px;
-  font-weight:600;
-  padding:1px 7px;
-  border-radius:999px;
+.sec-label span.sub{font-weight:400;font-size:12px}
+.sheet{
+  background:var(--sheet);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
 }
-.row .why{color:var(--ink-secondary);font-size:13px;margin:3px 0 0;line-height:1.5}
-.row.off .name{color:var(--ink-secondary)}
-.row .icon-cell{display:flex;align-items:center;justify-content:center;padding-top:3px;color:var(--ink-secondary)}
-.side{display:flex;align-items:center;min-height:26px}
-.extra{grid-column:2/-1;font-size:13px;margin-top:4px}
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;
+}
+.row + .row{border-top:1px solid var(--border)}
+.row-main{min-width:0;display:flex;align-items:center;gap:12px}
+.dot{width:8px;height:8px;border-radius:999px;background:#D4D4D8;flex:none}
+.dot.on{background:#16A34A}
+.name{font-weight:600;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.plan{font-size:12px;color:var(--muted);margin-top:1px}
+.pacing-link{
+  border:0;background:transparent;padding:0;margin-left:6px;
+  font:inherit;font-size:11.5px;color:#8C8C94;cursor:pointer;
+  text-decoration:underline dotted transparent;
+}
+.pacing-link:hover{color:var(--ink);text-decoration-color:#A1A1AA}
+.pacing-edit{
+  padding:10px 16px 12px 36px;background:var(--subtle);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);
+}
+.pacing-edit input[type=number]{
+  width:64px;padding:4px 7px;border:1px solid var(--border);border-radius:7px;
+  background:var(--sheet);color:var(--ink);font:inherit;font-size:12.5px;
+}
+.pill-on{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;font-weight:600;color:var(--ok);background:var(--ok-bg);
+  padding:4px 10px;border-radius:999px;white-space:nowrap;
+}
 button{
-  font:inherit;
-  font-size:13px;
-  font-weight:500;
-  padding:6px 13px;
-  border:1px solid var(--border-hairline);
-  border-radius:var(--radius-sm);
-  background:var(--bg-sheet);
-  color:var(--ink-primary);
-  cursor:pointer;
-  white-space:nowrap;
-  transition:background-color .14s ease,border-color .14s ease,color .14s ease;
+  font:inherit;font-size:12.5px;font-weight:500;
+  padding:6px 12px;border-radius:8px;
+  border:1px solid var(--border);background:var(--sheet);color:var(--ink);
+  cursor:pointer;white-space:nowrap;transition:background .14s ease,border-color .14s ease;
 }
-button:hover:not(:disabled){background:var(--bg-subtle)}
+button:hover:not(:disabled){background:var(--subtle);border-color:#D6D3D1}
 button:disabled{opacity:.45;cursor:not-allowed}
-button.main{background:var(--accent-action);border-color:var(--accent-action);color:var(--bg-sheet);font-weight:600}
-button.main:hover:not(:disabled){background:var(--accent-action-hover);border-color:var(--accent-action-hover)}
-button.big{font-size:15px;padding:10px 18px;border-radius:var(--radius-md)}
-button.text{border:0;background:none;color:var(--ink-secondary);padding:6px 4px}
-button.text:hover:not(:disabled){color:var(--ink-primary);background:none;text-decoration:underline}
-:focus-visible{outline:2px solid var(--accent-action);outline-offset:2px}
-label.check{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-label.check input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--ink-primary);flex:none}
-.bar{height:5px;background:var(--bg-subtle);border-radius:3px;overflow:hidden;margin:8px 0 4px}
-.bar i{display:block;height:100%;background:var(--accent-action);width:0}
-.said{color:var(--ink-secondary)}
-.said.bad{color:var(--accent-danger)}
-.only{margin-top:32px;padding:16px 18px;border:1px solid var(--border-hairline);border-radius:var(--radius-md);background:var(--bg-sheet)}
-.only small{display:block;color:var(--ink-secondary);font-size:13px;margin-top:3px}
-#oops{color:var(--ink-secondary);margin:14px 0 0;font-size:14px}
-#oops.bad{color:var(--accent-danger)}
-#oops:empty{display:none}
-@media(max-width:560px){
-  main{padding:24px 16px 48px}
-  .row{grid-template-columns:22px minmax(0,1fr)}
-  .side{grid-column:2;margin-top:6px}
-  h1{font-size:22px}
+button.primary{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+button.primary:hover:not(:disabled){background:#27272A}
+button.ghost{border:0;background:transparent;color:var(--muted);padding:4px 6px}
+button.ghost:hover:not(:disabled){color:var(--ink);background:transparent}
+.guide{
+  padding:12px 16px 14px 36px;
+  background:var(--subtle);
+  border-top:1px solid var(--border);
+  font-size:12.5px;color:var(--muted);
 }
-@media(prefers-reduced-motion:reduce){
-  *{transition:none!important;animation:none!important}
+.guide-cmd{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:8px 0 10px;padding:7px 10px;border-radius:8px;
+  background:var(--sheet);border:1px solid var(--border);
+  font-family:var(--mono);font-size:12px;color:var(--ink);overflow-x:auto;
 }
+.guide-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+details.fold{
+  margin-top:12px;
+  background:var(--sheet);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+}
+details.fold summary{
+  list-style:none;cursor:pointer;
+  padding:13px 16px;font-size:13.5px;font-weight:500;color:var(--ink);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary::after{
+  content:"";width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);
+  transform:rotate(45deg);transition:transform .15s ease;flex:none;
+}
+details.fold[open] summary::after{transform:rotate(-135deg)}
+details.fold .fold-body{border-top:1px solid var(--border)}
+.fold-hint{padding:10px 16px;font-size:12px;color:var(--muted);background:var(--subtle);border-bottom:1px solid var(--border)}
+.toggle-line{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);
+}
+.toggle-line label{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink)}
+.toggle-line input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer}
+.badge-rec{
+  font-size:11px;font-weight:600;color:var(--ok);background:var(--ok-bg);
+  padding:1px 7px;border-radius:999px;
+}
+.msg{margin:14px 0 0;font-size:13px;color:var(--muted)}
+.msg.bad{color:var(--danger)}
+.msg:empty{display:none}
+.bar{height:4px;background:var(--subtle);border-radius:99px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--ink);width:0}
 </style>
 </head>
 <body>
 <main>
-  <a class="back" id="back" href="/" hidden>
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-    <span>작업 화면으로 돌아가기</span>
+  <a class="back" id="back" href="/">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    <span>코델로 돌아가기</span>
   </a>
-  <h1 id="title">두뇌 연결 센터</h1>
-  <p class="lead" id="lead" aria-live="polite">쓸 수 있는 두뇌를 찾고 있습니다…</p>
-  <div class="start" id="start" hidden></div>
-  <p id="oops" role="alert"></p>
-  <form id="groups" onsubmit="return false"></form>
-  <div class="only">
-    <label class="check"><input type="checkbox" id="only"><span>모든 작업을 이 맥에서만 처리하기<small>연결한 계정과 구독이 있어도 문서를 이 맥 밖으로 보내지 않습니다. 비밀 서랍은 이 설정과 관계없이 늘 이 맥에서만 처리합니다.</small></span></label>
+
+  <h1>두뇌 연결</h1>
+  <p class="lead">연결된 구독들을 자동으로 번갈아 쓰며, 한도가 차면 멈추지 않고 다음 AI가 이어받습니다.</p>
+  <p class="msg" id="oops" role="alert"></p>
+
+  <div class="sec-label">
+    <span>구독 연결</span>
+    <span class="sub" id="relayStatus">Claude → GPT → Gemini → Grok 자동 이어달리기</span>
   </div>
+  <div class="sheet" id="subsSheet"></div>
+
+  <div class="sec-label">
+    <span>이 맥의 무료 AI</span>
+    <span class="sub">인터넷 없이 작동 · 비밀 문서 전용</span>
+  </div>
+  <div class="sheet" id="deviceSheet"></div>
+
+  <details class="fold" id="localFold">
+    <summary>고성능 로컬 모델 추가 설치 (Muse Glimmer 1.5 30B · Qwen3.5)</summary>
+    <div class="fold-body">
+      <div class="fold-hint" id="localHint">로컬 모델도 함께 설치하시겠습니까?</div>
+      <div id="localList"></div>
+    </div>
+  </details>
+
+  <details class="fold" id="apiFold">
+    <summary>API 키로 직접 연결 (Claude · OpenAI · Gemini · Grok · OpenRouter)</summary>
+    <div class="fold-body">
+      <div class="fold-hint">키와 로그인 정보는 macOS 키체인(app.kordel.credentials)에만 저장합니다.</div>
+      <div id="apiList"></div>
+    </div>
+  </details>
 </main>
 <script>
 "use strict";
 const CSRF = "__CSRF__";
 const $ = id => document.getElementById(id);
-const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
-let timer = 0, view = null;
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter(k => k != null));
+  return n;
+};
+let timer = 0, view = null, openGuideId = "", editPacingId = "";
 
-function makeSvgIcon(kind) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("width", "15");
-  svg.setAttribute("height", "15");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "1.5");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-  const p = document.createElementNS(ns, "path");
-  if (kind === "full") {
-    p.setAttribute("d", "M12 2L4 7v10l8 5 8-5V7l-8-5z");
-  } else {
-    p.setAttribute("d", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z");
-  }
-  svg.appendChild(p);
-  return svg;
-}
-
-const say = (text, bad) => { $("oops").textContent = text; $("oops").className = bad ? "bad" : ""; };
+const say = (text, bad = false) => {
+  $("oops").textContent = text || "";
+  $("oops").className = "msg" + (bad ? " bad" : "");
+};
 
 async function call(name, body) {
   say("");
   try {
-    const r = await fetch("/api/brains/" + name, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Kordel-CSRF": CSRF }, body: JSON.stringify(body || {}) });
+    const r = await fetch("/api/brains/" + name, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-Kordel-CSRF": CSRF },
+      body: JSON.stringify(body || {})
+    });
     const d = await r.json();
-    if (!d.ok) say(d.error || "하지 못했습니다. 다시 눌러 주세요.", true);
+    if (!d.ok) say(d.error || "처리하지 못했습니다. 다시 시도해 주세요.", true);
     else if (d.message) say(d.message);
-  } catch { say("앱과 연결이 끊겼습니다. Kordel을 다시 열어 주세요.", true); }
+  } catch {
+    say("앱과 연결이 끊겼습니다. Kordel을 다시 열어 주세요.", true);
+  }
   return load();
 }
 
-function actionButton(card) {
-  const a = card.action;
-  if (!a) return null;
-  const busy = view.jobs["connect:" + card.id]?.state === "running" || (a.kind === "prepare" && view.jobs.prepare?.state === "running");
-  if (busy) return null;
-  const quiet = a.kind === "disconnect" || a.kind === "remove";
-  const b = el("button", { type: "button", textContent: a.label, className: quiet ? "text" : "" });
-  b.setAttribute("aria-label", card.title + " " + a.label);
-  b.onclick = () => call(a.kind, { id: card.id, url: a.url });
-  return b;
-}
-
-function progress(key) {
-  const j = view.jobs[key];
-  if (!j || j.state === "cancelled") return null;
-  const box = el("div", { className: "extra" });
-  if (j.state === "running" && j.total) {
-    const gb = n => (n / 1e9).toFixed(1);
-    const bar = el("div", { className: "bar" }, el("i"));
-    bar.firstChild.style.width = (100 * j.done / j.total) + "%";
-    box.append(bar);
-    box.append(el("span", { className: "said", textContent: `${gb(j.done)} / ${gb(j.total)}GB ` }));
-  } else if (j.state !== "running") box.append(el("span", { className: "said" + (j.state === "failed" ? " bad" : ""), textContent: j.message }));
-  if (j.state === "running") box.append(el("button", { type: "button", className: "text", textContent: "취소", onclick: () => call("cancel", { job: key }) }));
-  return box;
-}
-
-function row(card) {
-  const radio = el("input", { type: "radio", name: "default", id: "r-" + card.id, checked: card.default, disabled: !card.ready && !card.default });
-  radio.onchange = () => call("default", { id: card.id });
-  const cost = card.cost && card.id !== "offline" && card.id !== "auto" ? el("span", { className: "cost", textContent: card.cost }) : null;
-  const key = card.id === "local" ? "prepare" : "connect:" + card.id, job = view.jobs[key];
-  const text = el("div", {}, el("label", { className: "name", htmlFor: "r-" + card.id }, card.title, cost), el("p", { className: "why", textContent: job?.state === "running" ? job.message : card.why }));
-  const r = el("div", { className: "row" + (card.ready ? "" : " off") }, radio, text, el("div", { className: "side" }, actionButton(card)));
-  if (card.metered && card.ready && !card.default) {
-    const c = el("input", { type: "checkbox", checked: card.allowed });
-    c.onchange = () => call("allow", { id: card.id, on: c.checked });
-    r.append(el("div", { className: "extra" }, el("label", { className: "check" }, c, el("span", { textContent: "다른 두뇌가 멈추면 요금을 내고 이 계정으로 이어서 하기" }))));
-  }
-  const p = progress(key);
-  if (p) r.append(p);
-  return r;
-}
-
-const iga = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? "이" : "가") : "이(가)"; };
-
-function localCatalogSection() {
-  const list = view.local_catalog || [];
-  if (!list.length) return null;
-  const sys = view.system || {};
-  const sub = `메모리 ${sys.ram_gb ?? "?"}GB · 남은 저장공간 ${sys.free_disk_gb ?? "?"}GB · 나중에 설치해도 됩니다`;
-  const rows = list.map(m => {
-    const badge = m.recommended ? el("span", { className: "badge-rec", textContent: "이 맥 추천" }) : null;
-    const meta = el("span", { className: "cost", textContent: `${m.size_gb}GB · ${m.license} · 권장 RAM ${m.min_ram_gb}GB+` });
-    const whyText = m.installed ? "이미 설치됨 · 인터넷 없이 바로 사용 가능" : (m.disk_warning ? `${m.note} — ${m.disk_warning}` : m.note);
-    const whyEl = el("p", { className: "why" + (m.disk_warning ? " said bad" : ""), textContent: whyText });
-    const btn = m.installed
-      ? el("button", { type: "button", className: "text", textContent: "모델 지우기", onclick: () => call("remove", { model: m.key }) })
-      : el("button", { type: "button", className: m.recommended && m.disk_ok ? "main" : "", disabled: !m.disk_ok, textContent: m.disk_ok ? `설치 (${m.size_gb}GB)` : "공간 부족", onclick: () => call("prepare", { model: m.key }) });
-    return el("div", { className: "row" + (m.disk_ok || m.installed ? "" : " off") },
-      el("span", { className: "icon-cell" }, makeSvgIcon(m.full_tools ? "full" : "lite")),
-      el("div", {}, el("div", { className: "name" }, m.title, badge, meta), whyEl),
-      el("div", { className: "side" }, btn));
-  });
-  return el("section", {}, el("header", {}, el("h2", { textContent: "로컬 모델도 함께 설치하시겠습니까?" }), el("p", { textContent: sub })), el("div", { className: "rows" }, ...rows));
-}
-
-function welcome() {
-  const cards = Object.fromEntries(view.groups.flatMap(g => g.cards).map(c => [c.id, c]));
-  const go = el("button", { type: "button", className: "main big", textContent: "지금 받지 않고 바로 시작 (맥 내장 AI / 구독 연결)", onclick: async () => { await call("default", { id: "auto" }); location.href = "/"; } });
-  const box = $("start");
-  box.replaceChildren();
-  const apple = cards.apple, local = cards.local;
-  if (!apple.ready && !local.ready && ["apple", "local"].some(k => view.waiting.includes(k))) { $("title").textContent = "두뇌 연결 센터"; box.hidden = true; return; }
-  if (apple.ready || local.ready) {
-    $("title").textContent = "설치할 것이 없습니다";
-    box.append(go);
+function copyText(txt, btn) {
+  const done = () => {
+    const prev = btn.textContent;
+    btn.textContent = "복사됨";
+    setTimeout(() => { btn.textContent = prev; }, 1400);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(done);
   } else {
-    $("title").textContent = "두뇌를 하나 골라 주세요";
-    const add = (c, first, what) => { const b = actionButton(c); if (b) { b.className = first ? "main big" : "big"; b.textContent = what + " " + c.action.label; box.append(b); } };
-    add(apple, true, apple.action?.url?.includes("Software-Update") ? "macOS" : "Apple Intelligence"); add(local, !apple.action, "로컬 모델");
-    go.className = "text big"; go.textContent = "모델 없이 시작하기"; box.append(go);
+    done();
   }
-  box.hidden = false;
+}
+
+function renderSubscriptions() {
+  const subs = view.subscriptions || [];
+  const box = $("subsSheet");
+  const nodes = [];
+
+  for (const s of subs) {
+    const jobKey = s.oauth_provider ? ("connect:" + s.oauth_provider) : ("connect:" + s.api_provider);
+    const job = (view.jobs || {})[jobKey];
+    const busy = job && job.state === "running";
+
+    let right;
+    if (s.connected) {
+      right = el("span", { className: "pill-on", textContent: s.via === "api_key" ? "API 연결됨" : "연결됨" });
+    } else if (busy) {
+      right = el("button", { type: "button", className: "ghost", textContent: "연결 중… 취소", onclick: () => call("cancel", { job: jobKey }) });
+    } else {
+      const btn = el("button", { type: "button", textContent: s.connect_label });
+      btn.onclick = () => {
+        if (s.oauth_provider) {
+          call("connect", { id: s.oauth_provider });
+        } else {
+          openGuideId = openGuideId === s.id ? "" : s.id;
+          renderSubscriptions();
+        }
+      };
+      right = btn;
+    }
+
+    const remPct = Math.round(Number(s.remaining_pct ?? 80));
+    const rstDays = Number(s.reset_in_days ?? 3);
+    const daysText = Number.isInteger(rstDays) ? `${rstDays}일` : `${rstDays.toFixed(1)}일`;
+    const pacingBtn = el("button", {
+      type: "button",
+      className: "pacing-link",
+      textContent: `· 남은 한도 ${remPct}% · 초기화 ${daysText} 전`,
+      title: "클릭해서 남은 한도와 초기화 남은 일수 조정",
+      onclick: () => { editPacingId = editPacingId === s.id ? "" : s.id; renderSubscriptions(); }
+    });
+
+    const row = el(
+      "div",
+      { className: "row" },
+      el(
+        "div",
+        { className: "row-main" },
+        el("span", { className: "dot" + (s.connected ? " on" : "") }),
+        el(
+          "div",
+          {},
+          el("div", { className: "name", textContent: s.name }),
+          el("div", { className: "plan" }, s.plan, pacingBtn)
+        )
+      ),
+      right
+    );
+    nodes.push(row);
+
+    if (editPacingId === s.id) {
+      const pctIn = el("input", { type: "number", min: 0, max: 100, step: 5, value: remPct });
+      const daysIn = el("input", { type: "number", min: 0.5, max: 31, step: 0.5, value: rstDays });
+      const saveBtn = el("button", {
+        type: "button",
+        className: "primary",
+        textContent: "저장",
+        onclick: async () => {
+          editPacingId = "";
+          await call("pacing", { provider: s.pacing_key || s.id, remaining_pct: Number(pctIn.value), reset_in_days: Number(daysIn.value) });
+        }
+      });
+      const closeP = el("button", { type: "button", className: "ghost", textContent: "닫기", onclick: () => { editPacingId = ""; renderSubscriptions(); } });
+      nodes.push(
+        el("div", { className: "pacing-edit" },
+          el("span", { textContent: "남은 한도(%)" }), pctIn,
+          el("span", { textContent: "초기화(일)" }), daysIn,
+          saveBtn, closeP
+        )
+      );
+    }
+
+    if (!s.connected && openGuideId === s.id) {
+      const copyBtn = el("button", { type: "button", textContent: "복사" });
+      copyBtn.onclick = () => copyText(s.cli_cmd, copyBtn);
+      const apiBtn = el("button", {
+        type: "button",
+        className: "primary",
+        textContent: "API 키로 바로 연결",
+        onclick: () => call("connect", { id: s.api_provider })
+      });
+      const closeBtn = el("button", {
+        type: "button",
+        className: "ghost",
+        textContent: "닫기",
+        onclick: () => { openGuideId = ""; renderSubscriptions(); }
+      });
+      nodes.push(
+        el(
+          "div",
+          { className: "guide" },
+          el("div", { textContent: "터미널에서 한 줄로 구독 로그인하면 Kordel이 자동으로 감지합니다." }),
+          el("div", { className: "guide-cmd" }, el("span", { textContent: s.cli_cmd }), copyBtn),
+          el("div", { className: "guide-actions" }, apiBtn, closeBtn)
+        )
+      );
+    }
+  }
+
+  box.replaceChildren(...nodes);
+}
+
+function renderDevice() {
+  const allCards = Object.fromEntries((view.groups || []).flatMap(g => g.cards).map(c => [c.id, c]));
+  const apple = allCards.apple || { ready: false, why: "확인 중…" };
+  const local = allCards.local || { ready: false };
+  const statusText = apple.ready ? "설치 없이 켜짐" : (local.ready ? "로컬 모델 켜짐" : "대기");
+  const isOn = Boolean(apple.ready || local.ready);
+
+  const chk = el("input", { type: "checkbox", id: "only", checked: Boolean(view.prefs?.device_only) });
+  chk.onchange = e => call("device-only", { on: e.target.checked });
+
+  const row = el(
+    "div",
+    { className: "row" },
+    el(
+      "div",
+      { className: "row-main" },
+      el("span", { className: "dot" + (isOn ? " on" : "") }),
+      el(
+        "div",
+        {},
+        el("div", { className: "name", textContent: "맥 내장 AI" }),
+        el("div", { className: "plan", textContent: apple.ready ? "설치 없이 켜짐 · 오프라인·비밀 서랍 기본 두뇌" : (apple.why || "이 맥에서 무료로 실행됩니다") })
+      )
+    ),
+    el("span", { className: isOn ? "pill-on" : "plan", textContent: statusText })
+  );
+
+  const toggle = el(
+    "div",
+    { className: "toggle-line" },
+    el("label", {}, chk, el("span", { textContent: "모든 작업을 이 맥에서만 처리" })),
+    el("span", { textContent: "비밀 서랍은 항상 로컬 전용" })
+  );
+
+  $("deviceSheet").replaceChildren(row, toggle);
+}
+
+function renderLocalCatalog() {
+  const list = view.local_catalog || [];
+  const sys = view.system || {};
+  $("localHint").textContent = `로컬 모델도 함께 설치하시겠습니까? · 메모리 ${sys.ram_gb ?? "?"}GB · 남은 공간 ${sys.free_disk_gb ?? "?"}GB`;
+  const prepJob = (view.jobs || {}).prepare;
+  const nodes = list.map(m => {
+    const badge = m.recommended ? el("span", { className: "badge-rec", textContent: "추천" }) : null;
+    const sub = m.installed
+      ? "설치됨 · 인터넷 없이 바로 사용 가능"
+      : (m.disk_warning ? `${m.size_gb}GB · ${m.disk_warning}` : `${m.size_gb}GB · ${m.license} · ${m.note}`);
+    const btn = m.installed
+      ? el("button", { type: "button", className: "ghost", textContent: "지우기", onclick: () => call("remove", { model: m.key }) })
+      : el("button", {
+          type: "button",
+          disabled: !m.disk_ok || prepJob?.state === "running",
+          textContent: m.disk_ok ? `설치 (${m.size_gb}GB)` : "공간 부족",
+          onclick: () => call("prepare", { model: m.key })
+        });
+    const r = el(
+      "div",
+      { className: "row" },
+      el("div", { className: "row-main" },
+        el("div", {},
+          el("div", { className: "name" }, m.title, badge),
+          el("div", { className: "plan" + (m.disk_warning ? " msg bad" : ""), style: "margin-top:2px", textContent: sub })
+        )
+      ),
+      btn
+    );
+    return r;
+  });
+  if (prepJob && prepJob.state === "running") {
+    const pct = prepJob.total ? Math.round(100 * prepJob.done / prepJob.total) : 0;
+    const bar = el("div", { className: "bar" }, el("i"));
+    bar.firstChild.style.width = pct + "%";
+    nodes.unshift(el("div", { className: "fold-hint" }, el("div", { textContent: prepJob.message }), bar));
+  }
+  $("localList").replaceChildren(...nodes);
+}
+
+function renderApiKeys() {
+  const cloudGroup = (view.groups || []).find(g => g.id === "cloud");
+  const cards = (cloudGroup ? cloudGroup.cards : []).filter(c => c.id !== "chatgpt");
+  const nodes = cards.map(c => {
+    const btn = c.action
+      ? el("button", {
+          type: "button",
+          className: c.ready ? "ghost" : "",
+          textContent: c.ready ? "연결 끊기" : "키 입력",
+          onclick: () => call(c.action.kind, { id: c.id })
+        })
+      : null;
+    return el(
+      "div",
+      { className: "row" },
+      el("div", { className: "row-main" },
+        el("span", { className: "dot" + (c.ready ? " on" : "") }),
+        el("div", {},
+          el("div", { className: "name", textContent: c.title }),
+          el("div", { className: "plan", textContent: c.ready ? c.why : "macOS 키체인에 안전 저장" })
+        )
+      ),
+      btn
+    );
+  });
+  $("apiList").replaceChildren(...nodes);
 }
 
 function draw() {
-  const now = view.now, busy = document.activeElement?.id;
-  if (view.waiting.length && !now.open) $("lead").textContent = "쓸 수 있는 두뇌를 찾고 있습니다…";
-  else {
-    const who = now.open ? ["지금 물으면 ", el("b", { textContent: now.open }), iga(now.open) + " 답합니다."] : ["지금은 모델 없이 문서 찾기와 정해 둔 일만 합니다."];
-    const home = now.open === now.hush ? "문서는 이 맥을 떠나지 않습니다." : now.hush ? `비밀 서랍은 ${now.hush}${iga(now.hush)} 맡습니다. 그 문서는 이 맥을 떠나지 않습니다.` : "비밀 서랍은 모델 없이 처리합니다. 그 문서는 이 맥을 떠나지 않습니다.";
-    $("lead").replaceChildren(...who, el("span", { className: "home", textContent: home }));
-  }
-  const auto = { id: "auto", title: "알아서 고르기", ready: true, default: view.prefs.default === "auto", why: "이미 쓰는 구독이 있으면 먼저 쓰고, 없으면 이 맥의 모델을 씁니다. 종량제 계정은 직접 선택하기 전에는 쓰지 않습니다." };
-  const sections = [["", "", [auto]], ...view.groups.map(g => [g.title, g.sub, g.cards])].map(([t, s, cards]) => el("section", {}, t ? el("header", {}, el("h2", { textContent: t }), s ? el("p", { textContent: s }) : null) : null, el("div", { className: "rows" }, ...cards.map(row))));
-  const catSec = localCatalogSection();
-  if (catSec) sections.splice(2, 0, catSec);
-  $("groups").replaceChildren(...sections);
-  $("only").checked = view.prefs.device_only;
-  $("back").hidden = view.welcome;
-  if (view.welcome) welcome(); else { $("start").hidden = true; $("title").textContent = "두뇌 연결 센터"; }
-  if (busy && $(busy)) $(busy).focus({ preventScroll: true });
+  renderSubscriptions();
+  renderDevice();
+  renderLocalCatalog();
+  renderApiKeys();
 }
 
 async function load() {
@@ -290,11 +452,13 @@ async function load() {
     const r = await fetch("/api/brains", { credentials: "same-origin" });
     view = await r.json();
     draw();
-  } catch { $("lead").textContent = "앱과 연결이 끊겼습니다. Kordel을 다시 열어 주세요."; }
-  const soon = view && (view.waiting.length || Object.values(view.jobs).some(j => j.state === "running"));
+  } catch {
+    say("앱과 연결이 끊겼습니다. Kordel을 다시 열어 주세요.", true);
+  }
+  const soon = view && ((view.waiting || []).length || Object.values(view.jobs || {}).some(j => j.state === "running"));
   timer = setTimeout(load, soon ? 700 : 20000);
 }
-$("only").onchange = e => call("device-only", { on: e.target.checked });
+
 addEventListener("focus", () => load());
 load();
 </script>

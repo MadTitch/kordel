@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FAFAF9">
+<title>라운지 · Kordel</title>
+<style>
+:root{
+  --bg:#FAFAF9;
+  --sheet:#FFFFFF;
+  --subtle:#F2F1EC;
+  --ink:#18181B;
+  --muted:#71717A;
+  --border:#E7E5E4;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:14.5px/1.6 var(--font);
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+}
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:rgba(250,250,249,0.92);backdrop-filter:blur(12px);
+}
+.topbar-inner{
+  max-width:760px;margin:0 auto;padding:14px 24px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.back{
+  display:inline-flex;align-items:center;gap:5px;
+  color:var(--muted);text-decoration:none;font-size:13px;
+}
+.back:hover{color:var(--ink)}
+.nav-btn{
+  border:1px solid var(--border);background:var(--sheet);color:var(--ink);
+  font:inherit;font-size:12.5px;font-weight:500;padding:5px 11px;border-radius:999px;cursor:pointer;
+}
+.nav-btn:hover{background:var(--subtle)}
+main{max-width:760px;margin:0 auto;padding:18px 24px 72px}
+h1{font-size:24px;font-weight:750;letter-spacing:-0.025em;margin:0 0 4px}
+.lead{margin:0 0 18px;color:var(--muted);font-size:13.5px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.filter-pill{
+  border:1px solid var(--border);background:var(--sheet);color:var(--muted);
+  font:inherit;font-size:12.5px;font-weight:500;padding:5px 12px;border-radius:999px;cursor:pointer;
+}
+.filter-pill.on{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+section{margin-top:30px}
+section:first-of-type{margin-top:0}
+.sec-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;
+}
+.sec-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.015em}
+.sec-head span{font-size:12px;color:var(--muted)}
+.feed{
+  background:var(--sheet);border:1px solid var(--border);border-radius:16px;overflow:hidden;
+}
+.item{
+  padding:16px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+}
+.item + .item{border-top:1px solid var(--border)}
+.item-main{min-width:0;flex:1}
+.plat-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:12px;color:var(--muted)}
+.plat-tag{
+  font-size:11px;font-weight:600;color:var(--ink);background:var(--subtle);
+  padding:2px 8px;border-radius:999px;
+}
+.item-title{margin:0;font-size:15px;font-weight:600;color:var(--ink);line-height:1.45}
+.item-sum{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.item-reason{margin:6px 0 0;font-size:12px;color:#52525B}
+.item-act{flex:none;display:flex;align-items:center;gap:6px;padding-top:2px}
+.btn{
+  font:inherit;font-size:12.5px;font-weight:500;text-decoration:none;
+  padding:6px 12px;border-radius:9px;border:1px solid var(--border);
+  background:var(--sheet);color:var(--ink);cursor:pointer;white-space:nowrap;
+}
+.btn:hover{background:var(--subtle)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+.btn.primary:hover{background:#27272A}
+
+.prefs-drawer{
+  background:var(--sheet);border:1px solid var(--border);border-radius:16px;
+  padding:16px 18px;margin-bottom:22px;
+}
+.prefs-drawer[hidden]{display:none}
+.prefs-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.prefs-row input,.prefs-row select{
+  font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--border);
+  border-radius:8px;background:var(--bg);color:var(--ink);
+}
+.modal-bg{
+  position:fixed;inset:0;z-index:50;background:rgba(24,24,27,0.42);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.modal-bg[hidden]{display:none}
+.modal{
+  width:100%;max-width:740px;background:var(--sheet);border:1px solid var(--border);
+  border-radius:18px;padding:20px 22px;box-shadow:0 20px 48px rgba(0,0,0,0.18);
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.modal-head h3{margin:0;font-size:16px;font-weight:700}
+.close-btn{border:0;background:transparent;font-size:18px;color:var(--muted);cursor:pointer;width:30px;height:30px;border-radius:999px}
+.close-btn:hover{background:var(--subtle);color:var(--ink)}
+.player-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back" href="/">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>코델로 돌아가기</span>
+      </a>
+      <button type="button" class="nav-btn" id="btnTogglePrefs">관심사 · 채널 추가</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>라운지</h1>
+    <p class="lead">유튜브 · 넷플릭스 · 티빙 · SNS · 커뮤니티를 한 화면에서 군더더기 없이 훑어봅니다.</p>
+
+    <div class="prefs-drawer" id="prefsDrawer" hidden>
+      <div style="font-size:13px;font-weight:600">관심사 태그 (쉼표로 구분)</div>
+      <div class="prefs-row">
+        <input type="text" id="interestsInput" style="flex:1;min-width:220px" placeholder="AI, macOS, 디자인, 여행">
+        <button type="button" class="btn primary" id="btnSaveInterests">저장</button>
+      </div>
+      <div style="font-size:13px;font-weight:600;margin-top:14px">자주 보는 채널 · 작품 추가</div>
+      <div class="prefs-row">
+        <select id="favPlat">
+          <option value="youtube">YouTube</option>
+          <option value="netflix">Netflix</option>
+          <option value="tving">TVING</option>
+          <option value="threads">Threads</option>
+          <option value="instagram">Instagram</option>
+          <option value="tiktok">TikTok</option>
+          <option value="reddit">Reddit</option>
+          <option value="hackernews">Hacker News</option>
+        </select>
+        <input type="text" id="favTitle" style="flex:1;min-width:180px" placeholder="제목 또는 채널명">
+        <input type="url" id="favUrl" style="flex:1;min-width:180px" placeholder="https://...">
+        <button type="button" class="btn" id="btnAddFav">추가</button>
+      </div>
+    </div>
+
+    <div class="filters" id="filterBar">
+      <button type="button" class="filter-pill on" data-cat="all">전체</button>
+      <button type="button" class="filter-pill" data-cat="video">YouTube</button>
+      <button type="button" class="filter-pill" data-cat="ott">Netflix · TVING</button>
+      <button type="button" class="filter-pill" data-cat="sns">SNS</button>
+      <button type="button" class="filter-pill" data-cat="community">커뮤니티</button>
+    </div>
+
+    <section>
+      <div class="sec-head"><h2>자주 보는 것</h2><span>내 채널 · 이어 보기</span></div>
+      <div class="feed" id="secFavorites"></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><h2>맞춤 추천</h2><span>낚시·중복을 거른 최대 5선</span></div>
+      <div class="feed" id="secForYou"></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><h2>실시간 인기</h2><span>지금 많이 보는 화제작·토픽</span></div>
+      <div class="feed" id="secTrending"></div>
+    </section>
+  </main>
+
+  <div class="modal-bg" id="readerModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">미리보기</h3>
+        <button type="button" class="close-btn" id="btnCloseModal" aria-label="닫기">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+<script>
+"use strict";
+const CSRF = __CSRF__;
+let CAT = "all";
+const $ = id => document.getElementById(id);
+
+async function api(path, opts = {}) {
+  const headers = { "X-Kordel-CSRF": CSRF, "X-Sallim-CSRF": CSRF, ...(opts.headers || {}) };
+  let body = opts.body;
+  if (body && typeof body !== "string") {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(body);
+  }
+  const r = await fetch(path, { method: opts.method || "GET", credentials: "same-origin", headers, body });
+  return r.json();
+}
+
+function openItem(it) {
+  $("modalTitle").textContent = it.title;
+  const box = $("modalBody");
+  box.replaceChildren();
+  if (it.embed_url && it.embed_url.startsWith("https://www.youtube-nocookie.com/embed/")) {
+    const iframe = document.createElement("iframe");
+    iframe.className = "player-frame";
+    iframe.src = it.embed_url;
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+    iframe.allowFullscreen = true;
+    box.append(iframe);
+  }
+  const p = document.createElement("p");
+  p.style.cssText = "margin:14px 0 12px;font-size:14px;color:#3F3F46;line-height:1.65";
+  p.textContent = it.summary || "";
+  box.append(p);
+  if (it.watch_deeplink) {
+    const a = document.createElement("a");
+    a.className = "btn primary";
+    a.href = it.watch_deeplink;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = `${it.platform_label}에서 바로 보기`;
+    box.append(a);
+  }
+  $("readerModal").hidden = false;
+}
+
+function renderList(elId, items) {
+  const box = $(elId);
+  box.replaceChildren();
+  if (!items || !items.length) {
+    const empty = document.createElement("div");
+    empty.className = "item";
+    empty.innerHTML = "<div class='item-sum'>표시할 항목이 없습니다.</div>";
+    box.append(empty);
+    return;
+  }
+  for (const it of items) {
+    const row = document.createElement("div");
+    row.className = "item";
+    const main = document.createElement("div");
+    main.className = "item-main";
+    const plat = document.createElement("div");
+    plat.className = "plat-row";
+    const tag = document.createElement("span");
+    tag.className = "plat-tag";
+    tag.textContent = it.platform_label;
+    const who = document.createElement("span");
+    who.textContent = it.creator || "";
+    plat.append(tag, who);
+    const title = document.createElement("p");
+    title.className = "item-title";
+    title.textContent = it.title;
+    const sum = document.createElement("p");
+    sum.className = "item-sum";
+    sum.textContent = it.summary || "";
+    main.append(plat, title, sum);
+    if (it.reason) {
+      const reas = document.createElement("p");
+      reas.className = "item-reason";
+      reas.textContent = it.reason;
+      main.append(reas);
+    }
+
+    const act = document.createElement("div");
+    act.className = "item-act";
+    if (it.embed_url) {
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "btn primary";
+      play.textContent = "바로 재생";
+      play.onclick = () => openItem(it);
+      act.append(play);
+    } else if (it.category === "ott" && it.watch_deeplink) {
+      const go = document.createElement("a");
+      go.className = "btn primary";
+      go.href = it.watch_deeplink;
+      go.target = "_blank";
+      go.rel = "noopener noreferrer";
+      go.textContent = `${it.platform_label} 열기`;
+      act.append(go);
+    } else {
+      const read = document.createElement("button");
+      read.type = "button";
+      read.className = "btn";
+      read.textContent = "요약 보기";
+      read.onclick = () => openItem(it);
+      act.append(read);
+    }
+    row.append(main, act);
+    box.append(row);
+  }
+}
+
+async function load() {
+  const data = await api(`/api/lounge/feed?category=${encodeURIComponent(CAT)}`);
+  if (!data || !data.ok) return;
+  $("interestsInput").value = (data.interests || []).join(", ");
+  renderList("secFavorites", data.favorites);
+  renderList("secForYou", data.for_you);
+  renderList("secTrending", data.trending);
+}
+
+$("filterBar").onclick = e => {
+  const b = e.target.closest("button[data-cat]");
+  if (!b) return;
+  CAT = b.dataset.cat;
+  for (const x of $("filterBar").querySelectorAll("button")) x.classList.toggle("on", x === b);
+  load();
+};
+$("btnTogglePrefs").onclick = () => { $("prefsDrawer").hidden = !$("prefsDrawer").hidden; };
+$("btnSaveInterests").onclick = async () => {
+  const tags = $("interestsInput").value.split(",").map(s => s.trim()).filter(Boolean);
+  await api("/api/lounge/preferences", { method: "POST", body: { action: "set_interests", tags } });
+  load();
+};
+$("btnAddFav").onclick = async () => {
+  const title = $("favTitle").value.trim();
+  if (!title) return;
+  await api("/api/lounge/preferences", {
+    method: "POST",
+    body: { action: "add_favorite", platform: $("favPlat").value, title, watch_deeplink: $("favUrl").value.trim(), embed_url: $("favUrl").value.trim() }
+  });
+  $("favTitle").value = "";
+  $("favUrl").value = "";
+  load();
+};
+$("btnCloseModal").onclick = () => { $("readerModal").hidden = true; $("modalBody").replaceChildren(); };
+$("readerModal").onclick = e => { if (e.target === $("readerModal")) { $("readerModal").hidden = true; $("modalBody").replaceChildren(); } };
+
+load();
+</script>
+</body>
+</html>

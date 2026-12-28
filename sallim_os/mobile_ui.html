@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FAFAF9">
+<link rel="manifest" href="/m/manifest.webmanifest">
+<title>Kordel Companion</title>
+<style>
+:root{
+  --bg:#FAFAF9;
+  --sheet:#FFFFFF;
+  --subtle:#F2F1EC;
+  --ink:#18181B;
+  --muted:#71717A;
+  --border:#E7E5E4;
+  --amber:#D97706;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;height:100%;
+  background:var(--bg);color:var(--ink);
+  font:15px/1.55 var(--font);
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+}
+body{display:flex;flex-direction:column;height:100dvh}
+
+.topbar{
+  flex:none;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:rgba(250,250,249,0.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid rgba(231,229,228,0.65);
+}
+.top-left{display:flex;align-items:center;gap:8px;min-width:0}
+.brand{font-size:15px;font-weight:700;letter-spacing:-0.02em;flex:none}
+.matter-select{
+  appearance:none;-webkit-appearance:none;border:0;background:transparent;
+  font:inherit;font-size:14px;font-weight:500;color:var(--muted);
+  padding:2px 16px 2px 0;max-width:190px;
+  text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 0 center;
+}
+.matter-select:focus{outline:none;color:var(--ink)}
+.icon-btn{
+  width:34px;height:34px;border-radius:999px;border:0;background:transparent;
+  color:var(--muted);display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;flex:none;
+}
+.icon-btn.on{color:var(--ink);background:var(--subtle)}
+
+.thread{
+  flex:1;overflow-y:auto;padding:20px 16px 24px;
+  display:flex;flex-direction:column;gap:16px;
+}
+.msg-user{
+  align-self:flex-end;max-width:84%;
+  background:var(--subtle);color:var(--ink);
+  padding:10px 14px;border-radius:18px 18px 4px 18px;
+  font-size:14.5px;line-height:1.5;
+}
+.msg-bot{
+  align-self:flex-start;max-width:94%;
+  color:var(--ink);font-size:14.5px;line-height:1.62;
+}
+.msg-bot p{margin:0 0 6px}
+.msg-bot p:last-child{margin-bottom:0}
+.msg-bot ul{margin:4px 0 0;padding-left:18px;color:#27272A}
+.msg-bot li{margin:2px 0}
+
+.seal-card{
+  background:var(--sheet);border:1px solid var(--border);
+  border-radius:16px;padding:15px 16px;
+  box-shadow:0 2px 10px rgba(24,24,27,0.035);
+}
+.seal-eye{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:4px;
+}
+.sdot{width:6px;height:6px;border-radius:999px;background:var(--amber)}
+.seal-title{font-size:15px;font-weight:600;margin:0;line-height:1.4}
+.seal-sub{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.seal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{
+  font:inherit;font-size:13px;font-weight:500;
+  padding:7px 13px;border-radius:10px;
+  border:1px solid var(--border);background:var(--sheet);color:var(--ink);cursor:pointer;
+}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#FFFFFF;font-weight:600}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+
+.composer-bar{
+  flex:none;
+  padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:var(--bg);
+}
+.composer{
+  display:flex;align-items:center;gap:6px;
+  background:var(--sheet);border:1px solid #E4E4E7;border-radius:22px;
+  padding:6px 6px 6px 10px;
+}
+.composer input[type=text]{
+  flex:1;min-width:0;border:0;background:transparent;
+  font:inherit;font-size:15px;color:var(--ink);padding:5px 4px;
+}
+.composer input[type=text]::placeholder{color:#A1A1AA}
+.composer input[type=text]:focus{outline:none}
+.send-btn{
+  width:34px;height:34px;border-radius:999px;border:0;
+  background:var(--ink);color:#FFFFFF;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;
+}
+.toast{
+  position:fixed;left:50%;bottom:76px;transform:translateX(-50%);
+  background:var(--ink);color:#FFFFFF;font-size:12.5px;
+  padding:7px 14px;border-radius:999px;z-index:40;
+}
+.toast[hidden]{display:none}
+.modal-bg{
+  position:fixed;inset:0;z-index:50;background:rgba(24,24,27,0.45);
+  display:flex;align-items:center;justify-content:center;padding:18px;
+}
+.modal-bg[hidden]{display:none}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <span class="brand">Kordel</span>
+      <span style="color:#D4D4D8">/</span>
+      <select id="matterSelect" class="matter-select" aria-label="일감 선택"></select>
+    </div>
+    <button type="button" class="icon-btn" id="btnReadToggle" title="응답 음성으로 듣기" aria-label="음성 읽기 전환">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+    </button>
+  </header>
+
+  <main class="thread" id="thread"></main>
+
+  <footer class="composer-bar">
+    <form class="composer" id="composerForm" autocomplete="off">
+      <button type="button" class="icon-btn" id="btnMic" aria-label="음성 입력">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <input type="file" id="voiceFile" accept="audio/*" capture hidden>
+      <input type="text" id="promptInput" placeholder="코델에게 말하거나 입력하세요…" aria-label="메시지">
+      <button type="submit" class="send-btn" aria-label="전송">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <div id="shotLightbox" class="modal-bg" hidden>
+    <img id="shotLightboxImg" alt="화면 근거" style="max-width:100%;max-height:85vh;border-radius:12px">
+  </div>
+
+<script>
+"use strict";
+const CSRF = __CSRF__;
+const DEVICE_ID = __DEVICE_ID__;
+let CURRENT_MATTER = __MATTER_ID__;
+let STATE = null;
+let READ_ALOUD = false;
+let ACTIVE_SSE = null;
+let LIVE = null;
+
+const $ = id => document.getElementById(id);
+
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => { t.hidden = true; }, 2400);
+}
+
+async function mApi(path, opts = {}) {
+  const headers = { "X-Sallim-Mobile-CSRF": CSRF, ...(opts.headers || {}) };
+  let body = opts.body;
+  if (body && !(body instanceof Blob) && typeof body !== "string") {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(body);
+  }
+  const r = await fetch(path, { method: opts.method || "GET", credentials: "same-origin", headers, body });
+  const ct = r.headers.get("Content-Type") || "";
+  if (ct.includes("application/json")) return r.json();
+  return r;
+}
+
+function render() {
+  const sel = $("matterSelect");
+  sel.replaceChildren();
+  for (const m of (STATE.matters || [])) {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.title || m.id;
+    if (m.id === CURRENT_MATTER) opt.selected = true;
+    sel.append(opt);
+  }
+
+  const cur = (STATE.matters || []).find(m => m.id === CURRENT_MATTER) || {};
+  const meas = document.createElement("span");
+  meas.style.cssText = "position:fixed;visibility:hidden;font:500 14px var(--font);white-space:nowrap";
+  meas.textContent = cur.title || CURRENT_MATTER;
+  document.body.append(meas);
+  sel.style.width = Math.min(180, Math.ceil(meas.getBoundingClientRect().width) + 22) + "px";
+  meas.remove();
+
+  const thread = $("thread");
+  thread.replaceChildren();
+
+  const jobs = [...(STATE.jobs || [])].reverse();
+  if (jobs.length) {
+    for (const j of jobs) {
+      const u = document.createElement("div");
+      u.className = "msg-user";
+      u.textContent = j.prompt || "";
+      thread.append(u);
+
+      const b = document.createElement("div");
+      b.className = "msg-bot";
+      if (j.model_label) {
+        const tag = document.createElement("div");
+        tag.style.cssText = "font-size:11px;color:#8C8C94;margin-bottom:3px";
+        tag.textContent = j.model_label;
+        b.append(tag);
+      }
+      const ul = document.createElement("ul");
+      for (const line of String(j.output_text || j.error || "처리 중…").split("\n").map(s => s.trim()).filter(Boolean)) {
+        if (/^[-•*]\s+/.test(line)) {
+          const li = document.createElement("li");
+          li.textContent = line.replace(/^[-•*]\s+/, "");
+          ul.append(li);
+        } else {
+          if (ul.childNodes.length) { b.append(ul.cloneNode(true)); ul.replaceChildren(); }
+          const p = document.createElement("p");
+          p.textContent = line;
+          b.append(p);
+        }
+      }
+      if (ul.childNodes.length) b.append(ul);
+      thread.append(b);
+    }
+  } else {
+    const b = document.createElement("div");
+    b.className = "msg-bot";
+    const p = document.createElement("p");
+    p.textContent = "맥의 코델과 연결되었습니다. 필요한 일을 말씀해 주세요.";
+    b.append(p);
+    thread.append(b);
+  }
+
+  if (LIVE) {
+    const u = document.createElement("div");
+    u.className = "msg-user";
+    u.textContent = LIVE.prompt;
+    const b = document.createElement("div");
+    b.className = "msg-bot";
+    b.textContent = LIVE.text || "생각하고 있습니다…";
+    thread.append(u, b);
+  }
+
+  const ask = (STATE.asks || [])[0] || null;
+  const eff = (STATE.effects || []).find(e => e.state === "draft") || null;
+  if (ask || eff) {
+    const card = document.createElement("div");
+    card.className = "seal-card";
+    const eye = document.createElement("div");
+    eye.className = "seal-eye";
+    eye.innerHTML = "<span class='sdot'></span><span>확인 필요</span>";
+    const title = document.createElement("p");
+    title.className = "seal-title";
+    const sub = document.createElement("p");
+    sub.className = "seal-sub";
+    const actions = document.createElement("div");
+    actions.className = "seal-actions";
+
+    if (ask) {
+      title.textContent = ask.question || ask.about || "확인이 필요합니다";
+      sub.textContent = "실제 도장은 맥 본체에서만 찍힙니다.";
+      for (const [i, opt] of (ask.options || ["확인", "취소"]).entries()) {
+        const isCancel = /취소|보류|안\s?함/.test(opt);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = i === 0 ? "btn primary" : (isCancel ? "btn ghost" : "btn");
+        btn.textContent = i === 0 && /도장/.test(opt) ? "맥에 도장 요청" : opt;
+        btn.onclick = async () => {
+          if (i === 0 && eff && /도장/.test(opt)) {
+            await mApi("/m/api/effect/request_seal", { method: "POST", body: { effect_id: eff.id } });
+            showToast("맥으로 도장 요청을 보냈습니다");
+          } else {
+            await mApi(`/m/api/asks/${encodeURIComponent(ask.id)}/answer`, { method: "POST", body: { answer: opt, auto_resume: !isCancel } });
+            showToast(isCancel ? "요청을 취소했습니다" : "답변을 보냈습니다");
+          }
+          await refresh();
+        };
+        actions.append(btn);
+      }
+    } else if (eff) {
+      title.textContent = eff.purpose || "맥 본체 도장 대기";
+      sub.textContent = "실제 도장은 맥 본체에서만 찍힙니다.";
+      const reqBtn = document.createElement("button");
+      reqBtn.type = "button";
+      reqBtn.className = "btn primary";
+      reqBtn.textContent = "맥에 도장 요청";
+      reqBtn.onclick = async () => {
+        await mApi("/m/api/effect/request_seal", { method: "POST", body: { effect_id: eff.id } });
+        showToast("맥으로 도장 요청을 보냈습니다");
+      };
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "btn ghost";
+      cancelBtn.textContent = "취소";
+      cancelBtn.onclick = async () => {
+        await mApi("/m/api/effect/cancel", { method: "POST", body: { effect_id: eff.id, matter_id: CURRENT_MATTER } });
+        showToast("요청을 취소했습니다");
+        await refresh();
+      };
+      actions.append(reqBtn, cancelBtn);
+    }
+    card.append(eye, title, sub, actions);
+    thread.append(card);
+  }
+  thread.scrollTop = thread.scrollHeight;
+}
+
+async function refresh() {
+  const data = await mApi(`/m/api/state?matter_id=${encodeURIComponent(CURRENT_MATTER)}`);
+  if (!data || !data.ok) return;
+  STATE = data;
+  CURRENT_MATTER = data.matter_id || CURRENT_MATTER;
+  render();
+}
+
+function watchJob(jobId, promptText) {
+  if (ACTIVE_SSE) { ACTIVE_SSE.close(); ACTIVE_SSE = null; }
+  LIVE = { prompt: promptText, text: "" };
+  render();
+  const es = new EventSource(`/m/api/jobs/${encodeURIComponent(jobId)}/events`);
+  ACTIVE_SSE = es;
+  const done = async () => { es.close(); ACTIVE_SSE = null; LIVE = null; await refresh(); };
+  es.addEventListener("assistant_delta", e => {
+    try { const d = JSON.parse(e.data); if (d.text && LIVE) { LIVE.text += d.text; render(); } } catch {}
+  });
+  es.addEventListener("job_completed", done);
+  es.addEventListener("job_error", done);
+  es.addEventListener("job_cancelled", done);
+}
+
+$("composerForm").onsubmit = async e => {
+  e.preventDefault();
+  const q = $("promptInput").value.trim();
+  if (!q) return;
+  $("promptInput").value = "";
+  const res = await mApi("/m/api/ask", { method: "POST", body: { matter_id: CURRENT_MATTER, prompt: q, mode: "auto" } });
+  if (res && res.job_id) watchJob(res.job_id, q);
+};
+$("matterSelect").onchange = async e => { CURRENT_MATTER = e.target.value; await refresh(); };
+$("btnReadToggle").onclick = () => {
+  READ_ALOUD = !READ_ALOUD;
+  $("btnReadToggle").classList.toggle("on", READ_ALOUD);
+  showToast(READ_ALOUD ? "응답 음성 읽기 켜짐" : "응답 음성 읽기 꺼짐");
+};
+$("btnMic").onclick = () => $("voiceFile").click();
+$("voiceFile").onchange = async e => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const res = await mApi("/m/api/voice/stt", { method: "POST", headers: { "Content-Type": f.type || "audio/mp4" }, body: f });
+  if (res?.text) $("promptInput").value = res.text;
+  e.target.value = "";
+};
+$("shotLightbox").onclick = () => { $("shotLightbox").hidden = true; };
+
+refresh();
+</script>
+</body>
+</html>
