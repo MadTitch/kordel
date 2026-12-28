@@ -130,7 +130,7 @@ def run_suite_7() -> dict:
                 body = resp.read().decode("utf-8")
                 csp = resp.headers.get("Content-Security-Policy", "")
                 cors = resp.headers.get("Access-Control-Allow-Origin")
-                has_zooms = all(k in body for k in ("한 줄", "한 장", "한 판", "말로 고치기", "12-연산 반응형 수업판"))
+                has_zooms = all(k in body for k in ("한 줄", "한 장", "한 판", "말로 고치기", "인터랙티브 보드"))
                 token_hidden = srv.session_token not in body
 
             # 쿠키만 있고 CSRF 헤더 없는 POST -> 403 차단
@@ -473,9 +473,9 @@ def run_suite_7() -> dict:
                 and fstate["is_demo"] is True
                 and fstate["chain"]["ok"]
                 and fstate["latest_view"] is not None
-                and "{f:수업료}" in fstate["latest_view"]["template"]
+                and "{f:예산}" in fstate["latest_view"]["template"]
                 and len(fstate["facts"]) >= 4
-                and any(f["anchor"] == "시간표!B2" for f in fstate["facts"])
+                and any(f["anchor"] == "일정!B2" for f in fstate["facts"])
                 and any(a["placed_by"] == "owner" for a in fstate["artifacts"])
                 and len(fstate["effects"]) >= 1
                 and len(ffind["hits"]) >= 1

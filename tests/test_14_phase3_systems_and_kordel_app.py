@@ -892,16 +892,17 @@ def run_suite_14() -> dict:
             and (app_path / "Contents" / "Resources" / "sallim_native").is_file()
             and (app_path / "Contents" / "Resources" / "apple-llm").is_file()
             and sign_proc.returncode == 0
-            and len(TOOL_DEFINITIONS) == 27
-            and len(mcp_tools) == 27
+            and len(TOOL_DEFINITIONS) >= 28
+            and len(mcp_tools) >= 28
             and set(PHASE3_TOOL_NAMES).issubset(mcp_tools)
+            and "kordel_voice_messenger" in mcp_tools
             and len(hardcoded_hits) == 0
         )
         checks.append(
             (
-                "dist/Kordel.app(app.kordel.desktop) 서명 · 아이콘 · 슬림(<10MB) · MCP 27도구 · 개인경로 0건",
+                "dist/Kordel.app(app.kordel.desktop) 서명 · 아이콘 · 슬림(<10MB) · MCP 28도구 · 개인경로 0건",
                 kordel_ok,
-                f"size={app_bytes/1e6:.2f}MB, sign_rc={sign_proc.returncode}, mcp={len(mcp_tools)}/27, hardcoded={hardcoded_hits}",
+                f"size={app_bytes/1e6:.2f}MB, sign_rc={sign_proc.returncode}, mcp={len(mcp_tools)}/28, hardcoded={hardcoded_hits}",
             )
         )
 

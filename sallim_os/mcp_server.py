@@ -63,6 +63,10 @@ from .voice_call import (
     IndependentVoiceWitness,
     validate_call_request_schema,
 )
+from .voice_messenger import (
+    KORDEL_VOICE_MESSENGER_TOOL_DEFINITION,
+    KordelVoiceMessengerRelay,
+)
 from .workshop import (
     KORDEL_CODING_WORKSHOP_TOOL_DEFINITION,
     KordelCodingWorkshop,
@@ -161,6 +165,7 @@ PHASE3_TOOL_NAMES = (
     "kordel_install_app",
     "kordel_coding_workshop",
     "kordel_vm_bridge",
+    "kordel_voice_messenger",
 )
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
@@ -593,21 +598,22 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "required": ["matter_id", "url"],
         },
     },
-    # ── Phase 3C~3G 시스템 확장 5종 ───────────────────────────────────────
+    # ── Phase 3C~3G + Phase 5 시스템 확장 6종 ─────────────────────────────
     KORDEL_APP_CONTROL_TOOL_DEFINITION,
     KORDEL_VOICE_CALL_TOOL_DEFINITION,
     KORDEL_INSTALL_APP_TOOL_DEFINITION,
     KORDEL_CODING_WORKSHOP_TOOL_DEFINITION,
     KORDEL_VM_BRIDGE_TOOL_DEFINITION,
+    KORDEL_VOICE_MESSENGER_TOOL_DEFINITION,
 ]
 
 TOOL_MAP: dict[str, dict[str, Any]] = {t["name"]: t for t in TOOL_DEFINITIONS}
-assert len(TOOL_DEFINITIONS) == 27
+assert len(TOOL_DEFINITIONS) == 28
 assert set(CORE_TOOL_NAMES) | set(EXTENDED_TOOL_NAMES) | set(PHASE3_TOOL_NAMES) == set(TOOL_MAP.keys())
 
 
 class SallimMCPDispatcher:
-    """27개 Kordel/살림 시스템콜을 Ledger 및 Phase 3 서브시스템으로 안전하게 라우팅하는 MCP 디스패처."""
+    """28개 Kordel/살림 시스템콜을 Ledger 및 Phase 3/5 서브시스템으로 안전하게 라우팅하는 MCP 디스패처."""
 
     def __init__(self, ledger: Ledger, *, run_id: str | None = None) -> None:
         self.ledger = ledger
@@ -618,6 +624,7 @@ class SallimMCPDispatcher:
         self._workshop: KordelCodingWorkshop | None = None
         self._vm_bridge: KordelGuestRuntimeBridge | None = None
         self._voice_store: VoiceCallLedgerStore | None = None
+        self._voice_messenger: KordelVoiceMessengerRelay | None = None
 
     def _phase3_root(self) -> Path:
         root = self.ledger.db_path.parent / "phase3_state"
@@ -664,6 +671,12 @@ class SallimMCPDispatcher:
             root.mkdir(parents=True, exist_ok=True)
             self._voice_store = VoiceCallLedgerStore(root / "voice_ledger.db", _secrets.token_bytes(32))
         return self._voice_store
+
+    def _get_voice_messenger(self) -> KordelVoiceMessengerRelay:
+        if self._voice_messenger is None:
+            root = self._phase3_root() / "voice_messenger"
+            self._voice_messenger = KordelVoiceMessengerRelay(root, ledger=self.ledger)
+        return self._voice_messenger
 
     def _require_unlocked_matter(self, matter_id: str) -> dict[str, Any]:
         m = self.ledger.get_matter(matter_id, include_locked=False)
@@ -1651,6 +1664,18 @@ class SallimMCPDispatcher:
         if name == "kordel_vm_bridge":
             res = self._get_vm_bridge().handle_mcp_call(args)
             self._record_step(name, "ok" if res.get("ok") else "error", object_type="vm_bridge", object_id=str(args.get("action", "")))
+            return res
+
+        if name == "kordel_voice_messenger":
+            if args.get("matter_id"):
+                self._require_unlocked_matter(str(args["matter_id"]))
+            res = self._get_voice_messenger().handle_mcp_call(args)
+            self._record_step(
+                name,
+                "ok" if res.get("ok") else "error",
+                object_type="voice_messenger",
+                object_id=str(args.get("action", "")),
+            )
             return res
 
         raise DomainRefusal("INVALID_ARGUMENT", f"지원하지 않는 시스템콜: {name}")

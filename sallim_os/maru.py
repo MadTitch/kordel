@@ -46,8 +46,13 @@ from .ledger import Ledger, normalize_text_hash, now_iso, now_ts
 from .lens.builder import check_no_literal_digits, make_student_spec, render_lens_html
 from .mobile import MobileCompanionServer, answer_ask_compat, ensure_paired_device_table
 from .native import native_html_to_pdf, native_seal, native_stt, native_tts
-from .recipe import build_lesson_lens_spec, run_schedule_tuition_recipe
+from .recipe import (
+    PINNABLE_RECIPE_PATHS,
+    build_interactive_board_spec,
+    run_schedule_tuition_recipe,
+)
 from .search import build_index_tokens, search_blocks
+from .voice_messenger import KordelVoiceMessengerRelay, VoiceMessengerRefusal
 from .workshop import KordelCodingWorkshop
 
 MARU_CSP = (
@@ -69,7 +74,7 @@ def _safe_filename(name: str, fallback: str = "sallim_export") -> str:
 
 
 def _build_dynamic_lens_spec(ledger: Ledger, matter_id: str, artifact_id: str | None = None) -> dict[str, Any]:
-    """현재 건의 lens_spec 아티팩트나 사실/지문 블록에 맞춰 동적으로 12-연산 수업판 스펙을 생성한다."""
+    """현재 건의 lens_spec 아티팩트나 사실/지문 블록에 맞춰 동적으로 인터랙티브 보드 스펙을 생성한다."""
     with ledger.connect() as conn:
         if artifact_id:
             row = conn.execute(
@@ -90,20 +95,21 @@ def _build_dynamic_lens_spec(ledger: Ledger, matter_id: str, artifact_id: str | 
                 pass
 
     matter = ledger.get_matter(matter_id, include_locked=True)
-    title = f"{matter['title']} 수업 순서 & 시간 배분판" if matter else "수업 문장 순서 & 시간 배분판"
+    title = f"{matter['title']} 진행 순서 보드" if matter else "진행 순서 & 시간 배분 보드"
 
     facts = ledger.list_facts(matter_id, include_locked=False)
-    tuition_won = 320000
+    budget_won = 2480000
     for f in facts:
-        if "수업료" in (f.get("key") or "") or "수업료" in (f.get("anchor") or ""):
+        k = (f.get("key") or "") + " " + (f.get("anchor") or "")
+        if any(tok in k for tok in ("예산", "경비", "정산", "금액")):
             digits = re.sub(r"[^0-9]", "", str(f.get("value") or ""))
             if digits:
-                tuition_won = int(digits)
+                budget_won = int(digits)
                 break
 
-    spec = build_lesson_lens_spec(title=title, tuition_won=tuition_won)
+    spec = build_interactive_board_spec(title=title, budget_won=budget_won)
 
-    # 현재 건에 색인된 문단 블록이 4개 이상이면 동적 문장으로 수업판 구성 (표/셀 행보다 문단·지문 블록 우선)
+    # 현재 건에 색인된 문단 블록이 4개 이상이면 동적 문장으로 보드 구성 (표/셀 행보다 문단 블록 우선)
     with ledger.connect() as conn:
         blocks = conn.execute(
             """
@@ -304,13 +310,14 @@ def _export_fallback(
     files_out: list[dict[str, Any]] = []
     warnings: list[str] = []
 
-    if target_type in ("lens_teacher", "lens_student"):
+    if target_type in ("lens_teacher", "lens_student", "lens_author", "lens_reader"):
         spec = _build_dynamic_lens_spec(ledger, matter_id, target_id)
-        if target_type == "lens_student":
+        is_shared = target_type in ("lens_student", "lens_reader")
+        if is_shared:
             spec = make_student_spec(spec)
         html_doc = render_lens_html(spec)
-        suffix = "학생용" if target_type == "lens_student" else "교사용"
-        out_path = out_dir / f"{base_name}_{suffix}_수업판.html"
+        suffix = "공유용" if is_shared else "작성자용"
+        out_path = out_dir / f"{base_name}_{suffix}_보드.html"
         out_path.write_text(html_doc, encoding="utf-8")
         raw = out_path.read_bytes()
         files_out.append(
@@ -484,285 +491,801 @@ def _render_maru_html(csrf_token: str, default_matter: str) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kordel · 마루</title>
+<meta name="theme-color" content="#F5F5F3">
+<title>Kordel</title>
 <style>
 :root{{
-  --bg:#f4f2ec;--paper:#fffefb;--ink:#211f1b;--sub:#686359;--line:#ddd6c8;
-  --accent:#1b684b;--accent-ink:#ffffff;--warn:#a83b1d;--mark:#fff0b3;--soft:#ece7dc;
+  --bg-canvas:#F5F5F3;
+  --bg-sheet:#FFFFFF;
+  --bg-subtle:#EFEEEA;
+  --bg-hover:#EAE9E4;
+  --ink-primary:#18181B;
+  --ink-secondary:#57534E;
+  --ink-muted:#78716C;
+  --border-hairline:#E5E4DF;
+  --accent-action:#1D4ED8;
+  --accent-action-hover:#1E40AF;
+  --accent-safe:#15803D;
+  --accent-safe-bg:#F0FDF4;
+  --accent-warn:#B91C1C;
+  --accent-warn-bg:#FEF2F2;
+  --accent-amber:#92400E;
+  --accent-amber-bg:#FFFBEB;
+  --font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Monaco,monospace;
+  --radius-md:10px;
+  --radius-sm:7px;
+  --sidebar-w:248px;
 }}
 *{{box-sizing:border-box}}
-body{{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}}
-header{{background:var(--paper);border-bottom:1px solid var(--line);padding:12px 20px;position:sticky;top:0;z-index:20}}
-.demo-banner{{background:#fff3c4;border-bottom:1px solid #e6cf7a;padding:8px 20px;font-size:13px;display:none;align-items:center;justify-content:center;gap:12px}}
-.oneline{{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}}
-.brand{{font-weight:800;font-size:17px;letter-spacing:-0.3px}}
-.brand small{{font-weight:500;font-size:12px;color:var(--sub);margin-left:4px}}
-.searchbar{{flex:1 1 300px;display:flex;gap:6px}}
-.searchbar input{{flex:1;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--bg)}}
-select,button,input[type="text"]{{font:inherit;padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink)}}
-button{{cursor:pointer}}
-button.primary{{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}}
-button.warn{{background:#fdf1ec;color:var(--warn);border-color:#e8bfb2;font-weight:600}}
-button:disabled{{opacity:.5;cursor:not-allowed}}
-.status-strip{{max-width:1360px;margin:8px auto 0;display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--sub);align-items:center}}
-.pill{{background:var(--soft);padding:3px 9px;border-radius:999px;border:1px solid var(--line)}}
-.pill.ok{{background:#e4f3ec;color:#14563d;border-color:#b8decb}}
-.pill.warn{{background:#fceae4;color:var(--warn);border-color:#edc2b4}}
-.pill.relay{{background:#e8eefc;color:#21409a;border-color:#b9c9f5}}
-.zoom-tabs{{max-width:1360px;margin:12px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}}
-.zoom-tabs button.active{{background:var(--ink);color:#fff;border-color:var(--ink)}}
-main{{max-width:1360px;margin:12px auto 44px;padding:0 20px}}
+html,body{{
+  margin:0;
+  padding:0;
+  overflow-x:clip;
+  background:var(--bg-canvas);
+  color:var(--ink-primary);
+  font:14px/1.6 var(--font-sans);
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+}}
+.demo-banner{{
+  background:var(--accent-amber-bg);
+  border-bottom:1px solid #FDE68A;
+  padding:8px 20px;
+  font-size:13px;
+  color:var(--ink-primary);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+}}
+.app-shell{{
+  display:grid;
+  grid-template-columns:var(--sidebar-w) minmax(0,1fr);
+  min-height:100vh;
+}}
+.sidebar{{
+  background:var(--bg-canvas);
+  border-right:1px solid var(--border-hairline);
+  padding:18px 14px 16px;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  position:sticky;
+  top:0;
+  height:100vh;
+  overflow-y:auto;
+}}
+.brand-row{{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:2px 6px;
+}}
+.brand{{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-weight:700;
+  font-size:16px;
+  letter-spacing:-0.02em;
+  color:var(--ink-primary);
+}}
+.nav-group{{display:flex;flex-direction:column;gap:2px}}
+.nav-label{{
+  font-size:12px;
+  font-weight:500;
+  color:var(--ink-muted);
+  padding:0 8px 6px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}}
+.nav-item{{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  text-align:left;
+  padding:7px 9px;
+  border:0;
+  border-radius:var(--radius-sm);
+  background:transparent;
+  color:var(--ink-secondary);
+  font:inherit;
+  font-size:13.5px;
+  font-weight:500;
+  text-decoration:none;
+  cursor:pointer;
+  transition:background-color .12s ease,color .12s ease;
+}}
+.nav-item:hover{{background:var(--bg-hover);color:var(--ink-primary)}}
+.nav-item.active{{background:var(--bg-sheet);color:var(--ink-primary);font-weight:600;box-shadow:0 1px 2px rgba(24,24,27,.06)}}
+.nav-item svg{{flex:none;color:var(--ink-muted)}}
+.nav-item.active svg{{color:var(--ink-primary)}}
+.matter-list{{display:flex;flex-direction:column;gap:2px}}
+.matter-btn{{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  width:100%;
+  text-align:left;
+  padding:6px 9px;
+  border:0;
+  border-radius:var(--radius-sm);
+  background:transparent;
+  color:var(--ink-secondary);
+  font:inherit;
+  font-size:13px;
+  cursor:pointer;
+  transition:background-color .12s ease,color .12s ease;
+}}
+.matter-btn:hover{{background:var(--bg-hover);color:var(--ink-primary)}}
+.matter-btn.active{{background:var(--bg-sheet);color:var(--ink-primary);font-weight:600;box-shadow:0 1px 2px rgba(24,24,27,.06)}}
+.matter-title-txt{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}}
+.sidebar-foot{{
+  margin-top:auto;
+  padding-top:12px;
+  border-top:1px solid var(--border-hairline);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:12px;
+  color:var(--ink-secondary);
+}}
+.status-row{{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:3px 6px;
+  border-radius:var(--radius-sm);
+  text-decoration:none;
+  color:var(--ink-secondary);
+}}
+.status-row.clickable{{cursor:pointer;background:transparent;border:0;font:inherit;width:100%;text-align:left}}
+.status-row.clickable:hover{{background:var(--bg-hover);color:var(--ink-primary)}}
+.status-val{{font-weight:500;color:var(--ink-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}}
+.status-val.ok{{color:var(--accent-safe)}}
+.status-val.warn{{color:var(--accent-warn)}}
+
+.workspace{{
+  background:var(--bg-sheet);
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+}}
+.ws-header{{
+  padding:16px 32px 14px;
+  border-bottom:1px solid var(--border-hairline);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  background:var(--bg-sheet);
+  position:sticky;
+  top:0;
+  z-index:15;
+}}
+.ws-title-group{{display:flex;align-items:center;gap:10px;min-width:0}}
+.ws-title{{
+  margin:0;
+  font-size:18px;
+  font-weight:700;
+  letter-spacing:-0.02em;
+  text-wrap:balance;
+  overflow-wrap:break-word;
+  min-width:0;
+}}
+.ws-controls{{display:flex;align-items:center;gap:6px;flex-wrap:wrap}}
+
+.ws-body{{
+  width:100%;
+  max-width:1120px;
+  margin:0 auto;
+  padding:18px 32px 52px;
+}}
+.composer{{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 10px 7px 14px;
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-md);
+  background:var(--bg-canvas);
+  margin-bottom:18px;
+  transition:border-color .14s ease,background-color .14s ease;
+}}
+.composer:focus-within{{
+  background:var(--bg-sheet);
+  border-color:var(--ink-primary);
+}}
+.composer input{{
+  flex:1;
+  min-width:0;
+  border:0;
+  background:transparent;
+  color:var(--ink-primary);
+  font:inherit;
+  font-size:14.5px;
+  padding:5px 2px;
+  outline:none;
+}}
+.composer input::placeholder{{color:var(--ink-muted)}}
+
+button,select,input[type="text"],textarea{{
+  font:inherit;
+  color:var(--ink-primary);
+}}
+button,select{{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:6px 11px;
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-sm);
+  background:var(--bg-sheet);
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease;
+}}
+button:hover:not(:disabled),select:hover{{background:var(--bg-subtle)}}
+button:disabled{{opacity:.45;cursor:not-allowed}}
+button.primary{{
+  background:var(--accent-action);
+  color:var(--bg-sheet);
+  border-color:var(--accent-action);
+  font-weight:600;
+}}
+button.primary:hover:not(:disabled){{
+  background:var(--accent-action-hover);
+  border-color:var(--accent-action-hover);
+}}
+button.ink{{
+  background:var(--ink-primary);
+  color:var(--bg-sheet);
+  border-color:var(--ink-primary);
+  font-weight:600;
+}}
+button.warn{{
+  background:var(--accent-warn-bg);
+  color:var(--accent-warn);
+  border-color:#FECACA;
+  font-weight:600;
+}}
+button.quiet{{
+  border-color:transparent;
+  background:transparent;
+  color:var(--ink-secondary);
+}}
+button.quiet:hover:not(:disabled){{background:var(--bg-subtle);color:var(--ink-primary)}}
+button.icon-btn{{padding:6px 8px}}
+button.active-toggle{{background:var(--ink-primary);color:var(--bg-sheet);border-color:var(--ink-primary)}}
+:focus-visible{{outline:2px solid var(--accent-action);outline-offset:2px}}
+
 .zoom-view{{display:none}}
 .zoom-view.active{{display:block}}
-.grid-sheet{{display:grid;grid-template-columns:1.15fr 0.9fr 0.95fr;gap:16px}}
-.grid-board{{display:grid;grid-template-columns:1fr 1.3fr 0.95fr;gap:16px}}
-@media(max-width:1020px){{.grid-sheet,.grid-board{{grid-template-columns:1fr}}}}
-.card{{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:14px}}
-.card h2{{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}}
-.card h3{{margin:0 0 6px;font-size:13px;color:var(--sub)}}
-.meta{{font-size:12px;color:var(--sub)}}
-.pre{{white-space:pre-wrap;background:var(--bg);padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:13px}}
-.unseen-banner{{border-left:4px dashed var(--warn);padding:10px 12px;background:#fff7e0;border-radius:10px;margin-top:8px;font-size:13px}}
-.ask-card{{border:2px solid var(--accent);background:#f3fbf7}}
-.owner-pin{{border:2px solid var(--accent)}}
-.hit{{padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:var(--paper)}}
-.hit:hover{{background:var(--mark)}}
-.chip{{display:inline-block;padding:2px 8px;border-radius:999px;background:#e4f3ec;color:#14563d;font-size:12px;border:1px solid #b8decb;cursor:pointer}}
-.row{{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}}
-textarea{{width:100%;min-height:80px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--bg)}}
-iframe.lens{{width:100%;height:520px;border:1px solid var(--line);border-radius:12px;background:#fff}}
+
+.sheet-layout{{
+  display:grid;
+  grid-template-columns:minmax(0,1.45fr) minmax(0,0.85fr);
+  gap:32px;
+  align-items:start;
+}}
+.board-layout{{
+  display:grid;
+  grid-template-columns:minmax(0,0.92fr) minmax(0,1.25fr) minmax(0,0.83fr);
+  gap:24px;
+  align-items:start;
+}}
+@media(max-width:1060px){{
+  .app-shell{{grid-template-columns:1fr}}
+  .sidebar{{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border-hairline)}}
+  .sheet-layout,.board-layout{{grid-template-columns:1fr}}
+  .ws-header,.ws-body{{padding-left:18px;padding-right:18px}}
+}}
+
+.section-block{{
+  padding:18px 0;
+  border-top:1px solid var(--border-hairline);
+}}
+.section-block:first-child{{padding-top:0;border-top:0}}
+.section-head{{
+  margin:0 0 10px;
+  font-size:15px;
+  font-weight:600;
+  letter-spacing:-0.015em;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  text-wrap:balance;
+}}
+.sub-head{{
+  margin:16px 0 8px;
+  font-size:13px;
+  font-weight:600;
+  color:var(--ink-secondary);
+}}
+.meta{{font-size:12.5px;color:var(--ink-secondary)}}
+.mono{{font-family:var(--font-mono);font-size:12px}}
+.surface-box{{
+  white-space:pre-wrap;
+  background:var(--bg-canvas);
+  padding:12px 14px;
+  border-radius:var(--radius-sm);
+  font-size:13.5px;
+  line-height:1.62;
+  color:var(--ink-primary);
+}}
+.tag{{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--bg-subtle);
+  color:var(--ink-secondary);
+  font-size:12px;
+  font-weight:500;
+}}
+.tag.ok{{background:var(--accent-safe-bg);color:var(--accent-safe)}}
+.tag.warn{{background:var(--accent-warn-bg);color:var(--accent-warn)}}
+.tag.info{{background:#EFF6FF;color:var(--accent-action)}}
+
+.callout-ask{{
+  border:1px solid var(--accent-action);
+  border-radius:var(--radius-md);
+  padding:14px 16px;
+  margin-bottom:16px;
+  background:#F8FAFF;
+}}
+.callout-seal{{
+  border:1px solid #FECACA;
+  border-radius:var(--radius-md);
+  padding:14px 16px;
+  margin-bottom:16px;
+  background:var(--accent-warn-bg);
+}}
+.unseen-banner{{
+  border:1px solid #FDE68A;
+  padding:11px 14px;
+  background:var(--accent-amber-bg);
+  border-radius:var(--radius-sm);
+  margin-top:10px;
+  font-size:13px;
+}}
+.item-row{{
+  padding:12px 0;
+  border-bottom:1px solid var(--border-hairline);
+}}
+.item-row:last-child{{border-bottom:0}}
+.hit{{
+  padding:10px 12px;
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  transition:background-color .12s ease;
+}}
+.hit+.hit{{border-top:1px solid var(--border-hairline);border-radius:0}}
+.hit:hover{{background:var(--bg-canvas)}}
+.chip{{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--accent-safe-bg);
+  color:var(--accent-safe);
+  font-size:12px;
+  cursor:pointer;
+}}
+.row{{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}}
+.seg-group{{
+  display:inline-flex;
+  background:var(--bg-canvas);
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-sm);
+  padding:2px;
+  gap:2px;
+}}
+.seg-btn{{
+  border:0;
+  background:transparent;
+  padding:4px 9px;
+  font-size:12px;
+  border-radius:5px;
+  color:var(--ink-secondary);
+}}
+.seg-btn.active{{background:var(--ink-primary);color:var(--bg-sheet);font-weight:600}}
+input[type="text"],textarea{{
+  width:100%;
+  padding:9px 11px;
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-sm);
+  background:var(--bg-canvas);
+  font-size:13.5px;
+}}
+textarea{{min-height:76px;resize:vertical}}
+iframe.lens{{
+  width:100%;
+  height:520px;
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-md);
+  background:var(--bg-sheet);
+}}
 ul.clean{{list-style:none;padding:0;margin:0}}
-ul.clean li{{padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}}
-table.data{{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}}
-table.data th,table.data td{{border:1px solid var(--line);padding:6px 8px;text-align:left}}
-table.data th{{background:var(--soft)}}
-.dropzone{{border:2px dashed var(--line);border-radius:12px;padding:12px;text-align:center;font-size:13px;color:var(--sub);background:var(--bg);margin-top:8px}}
-.dropzone.over{{border-color:var(--accent);background:#e8f5ef;color:var(--ink)}}
-.modal-bg{{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}}
+ul.clean li{{padding:8px 0;border-bottom:1px solid var(--border-hairline);font-size:13px}}
+ul.clean li:last-child{{border-bottom:0}}
+table.data{{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}}
+table.data th,table.data td{{border-bottom:1px solid var(--border-hairline);padding:7px 8px;text-align:left}}
+table.data th{{color:var(--ink-secondary);font-weight:600}}
+.dropzone{{
+  border:1.5px dashed var(--border-hairline);
+  border-radius:var(--radius-md);
+  padding:14px;
+  text-align:center;
+  font-size:13px;
+  color:var(--ink-secondary);
+  background:var(--bg-canvas);
+  margin-top:8px;
+}}
+.dropzone.over{{border-color:var(--accent-action);background:#EFF6FF;color:var(--ink-primary)}}
+.modal-bg{{
+  position:fixed;
+  inset:0;
+  background:rgba(24,24,27,.45);
+  z-index:50;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}}
 .modal-bg.open{{display:flex}}
-.modal{{width:100%;max-width:460px;background:var(--paper);border-radius:16px;padding:18px;border:1px solid var(--line);max-height:88vh;overflow:auto}}
-.qr-box{{display:flex;justify-content:center;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;margin:10px 0}}
-.stream-box{{background:#eef6f2;border:1px solid #b8decb;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px}}
-.bshot-card{{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--bg)}}
-.bshot-thumb{{width:100%;max-height:220px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line);margin-top:8px;cursor:pointer;background:#fff}}
+.modal{{
+  width:100%;
+  max-width:460px;
+  background:var(--bg-sheet);
+  border-radius:14px;
+  padding:20px;
+  box-shadow:0 18px 42px rgba(24,24,27,.18);
+  max-height:88vh;
+  overflow:auto;
+  overscroll-behavior:contain;
+}}
+.qr-box{{
+  display:flex;
+  justify-content:center;
+  padding:14px;
+  background:var(--bg-sheet);
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-md);
+  margin:10px 0;
+}}
+.stream-box{{
+  background:var(--accent-safe-bg);
+  border:1px solid #BBF7D0;
+  border-radius:var(--radius-sm);
+  padding:10px 12px;
+  margin-bottom:12px;
+  font-size:13px;
+}}
+.bshot-thumb{{
+  width:100%;
+  max-height:200px;
+  object-fit:cover;
+  object-position:top;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--border-hairline);
+  margin-top:8px;
+  cursor:pointer;
+  background:var(--bg-sheet);
+}}
+.sr-only{{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(prefers-reduced-motion:reduce){{
+  *{{transition:none!important;animation:none!important}}
+}}
 </style>
 </head>
 <body>
 <div id="demoBanner" class="demo-banner">
-  <span>체험용 시연 Kordel 공간입니다. 내 수업 폴더나 문서를 연결하면 바로 실사용 Kordel로 전환됩니다.</span>
-  <button class="primary" id="btnConnectFolder">내 수업 폴더 연결하기</button>
+  <span>체험용 기본 작업 공간입니다. 내 문서 폴더를 연결하면 바로 실사용 공간으로 전환됩니다.</span>
+  <button class="primary" id="btnConnectFolder">내 문서 폴더 연결하기</button>
 </div>
 
-<header>
-  <!-- 1배율: 한 줄 -->
-  <div class="oneline" data-zoom="oneline">
-    <div class="brand">Kordel <small>마루</small></div>
-    <select id="matterSelect" aria-label="건 선택"></select>
-    <button id="btnNewMatter" title="새 건 만들기">+ 새 건</button>
-    <button id="btnLockMatter" title="잠긴 서랍 토글">🔓</button>
-    <button id="btnHushMatter" aria-pressed="false" title="비밀 서랍으로 지정하면 글을 이 맥 밖으로 보내지 않습니다">비밀 서랍</button>
-    <div class="searchbar">
-      <input id="qInput" type="search" placeholder="한 줄 찾기·시키기 (Enter: 집사에게 시키기 · ⌘K 또는 /: 검색 포커스)">
-      <button class="primary" id="btnAsk">집사에게 시키기</button>
-      <button id="btnFind">찾기</button>
+<div class="app-shell">
+  <!-- 좌측 사이드바 -->
+  <aside class="sidebar" aria-label="작업 및 탐색">
+    <div class="brand-row">
+      <div class="brand" translate="no">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        <span>Kordel</span>
+      </div>
+      <button class="quiet icon-btn" id="btnNewMatter" title="새 작업 만들기" aria-label="새 작업 만들기">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
     </div>
-    <select id="brainMode" aria-label="두뇌 고르기">
-      <option value="auto">두뇌: 알아서</option>
-      <option value="apple">이 맥의 내장 모델</option>
-      <option value="local">로컬 모델</option>
-      <option value="claude">Claude 구독</option>
-      <option value="codex">Codex 구독</option>
-      <option value="offline">모델 없이 ($0)</option>
-    </select>
-    <button id="btnVoice">🎙️ 말하기</button>
-    <button id="btnTts">🔊 읽기</button>
-    <button id="btnMobileQr">📱 아이폰 QR</button>
-  </div>
-  <div class="status-strip" id="statusStrip">
-    <span class="pill ok" id="chainBadge">사슬 검증 중…</span>
-    <span class="pill" id="checkedBadge">자료 확인: 대기 중</span>
-    <a class="pill" id="brainBadge" href="/brains" title="두뇌 연결 센터 열기" style="text-decoration:none;color:inherit">두뇌: 확인 중… (연결 센터)</a>
-    <span class="pill" id="voiceStatus">음성: macOS 온디바이스 대기</span>
-    <span class="pill" id="mobileBadge">모바일: 꺼짐</span>
-  </div>
-</header>
 
-<nav class="zoom-tabs" aria-label="3배율 전환">
-  <button class="active" data-tab="sheet">한 장 (오늘 · 대화 · 내 자리 · 말로 고치기)</button>
-  <button data-tab="board">한 판 (근거·색인 ┃ 작업판·12-연산 렌즈 ┃ 대문·출고·사슬 감사)</button>
-  <button data-tab="oneline">한 줄 요약 &amp; 검색</button>
-</nav>
-
-<main>
-  <!-- sallim_ask 양방향 질문 카드 영역 (최상단) -->
-  <div id="asksBanner"></div>
-  <!-- 모바일 도장 요청 알림 -->
-  <div id="sealReqBanner"></div>
-
-  <!-- 한 줄 요약 탭 -->
-  <section id="tab-oneline" class="zoom-view">
-    <div class="card">
-      <h2>한 줄 상태 &amp; 즉시 검색 결과</h2>
-      <div id="oneLineSummary" class="pre">불러오는 중…</div>
-      <div id="oneLineHits" style="margin-top:12px"></div>
+    <div class="nav-group">
+      <div class="nav-label">
+        <span>작업 목록</span>
+      </div>
+      <select id="matterSelect" class="sr-only" aria-label="작업 선택"></select>
+      <div id="matterList" class="matter-list"></div>
     </div>
-  </section>
 
-  <!-- 2배율: 한 장 -->
-  <section id="tab-sheet" class="zoom-view active">
-    <div class="grid-sheet">
-      <div>
-        <!-- 실시간 대화 & SSE 스트리밍 -->
-        <div class="card">
-          <h2>집사 대화 &amp; 실시간 작업 <span class="meta" id="jobCountMeta"></span></h2>
-          <div id="liveStreamBox" class="stream-box" style="display:none"></div>
-          <div id="chatThread"><p class="meta">위 한 줄 창에 말을 걸고 Enter를 누르면 구독 두뇌가 실시간으로 일합니다.</p></div>
-        </div>
+    <nav class="nav-group zoom-tabs" aria-label="화면 전환">
+      <div class="nav-label"><span>보기</span></div>
+      <button class="nav-item active" data-tab="sheet">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>오늘 · 한 장</span>
+      </button>
+      <button class="nav-item" data-tab="board">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>문서와 출처 · 한 판</span>
+      </button>
+      <button class="nav-item" data-tab="oneline">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>빠른 검색 · 한 줄</span>
+      </button>
+      <a class="nav-item" href="/brains">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>두뇌 설정</span>
+      </a>
+    </nav>
 
-        <div class="card">
-          <h2>오늘
-            <span>
-              <button id="btnRecipe">무모델 레시피 갱신</button>
-              <button id="btnExportPdf">PDF 출고</button>
-              <button id="btnExportHtml">HTML 출고</button>
-              <button id="btnExportXlsx">XLSX 출고</button>
-              <button id="btnExportHwpx">HWPX 출고</button>
-            </span>
-          </h2>
-          <div id="todayCards">불러오는 중…</div>
-          <div id="todayUnseen"></div>
-        </div>
+    <div class="sidebar-foot" id="statusStrip">
+      <div class="status-row">
+        <span>장부 무결성</span>
+        <span class="status-val ok" id="chainBadge">검증 중…</span>
+      </div>
+      <div class="status-row">
+        <span>음성 메신저</span>
+        <span class="status-val" id="voiceMessengerBadge">발신자 안내</span>
+      </div>
+      <a class="status-row clickable" id="brainBadge" href="/brains" title="두뇌 연결 센터 열기">
+        <span>연결 두뇌</span>
+        <span class="status-val" id="brainBadgeVal">확인 중…</span>
+      </a>
+      <button class="status-row clickable" id="btnMobileQr">
+        <span>아이폰 연결</span>
+        <span class="status-val" id="mobileBadge">꺼짐</span>
+      </button>
+      <div class="status-row">
+        <span>자료 확인</span>
+        <span class="status-val" id="checkedBadge">대기 중</span>
+      </div>
+      <span id="voiceStatus" class="sr-only" aria-live="polite">음성: 온디바이스 대기</span>
+    </div>
+  </aside>
 
-        <div class="card" id="browseReportsCard" style="display:none">
-          <h2>🌐 자율 브라우저 보고 &amp; 증거 스크린샷 <span class="meta">grade=1 참고 전용</span></h2>
-          <div id="browseReportsBox"></div>
-        </div>
+  <!-- 우측 메인 종이 시트 -->
+  <div class="workspace">
+    <header class="ws-header">
+      <div class="ws-title-group">
+        <h1 class="ws-title" id="activeMatterTitle">작업 불러오는 중…</h1>
+      </div>
+      <div class="ws-controls">
+        <select id="brainMode" aria-label="두뇌 고르기">
+          <option value="auto">두뇌: 알아서</option>
+          <option value="apple">이 맥의 내장 모델</option>
+          <option value="local">로컬 모델</option>
+          <option value="claude">Claude 구독</option>
+          <option value="codex">Codex 구독</option>
+          <option value="offline">모델 없이 ($0)</option>
+        </select>
+        <button id="btnLockMatter" title="잠긴 서랍 토글">잠금 해제됨</button>
+        <button id="btnHushMatter" aria-pressed="false" title="비밀 서랍으로 지정하면 문서를 이 맥 밖으로 보내지 않습니다">비밀 서랍</button>
+      </div>
+    </header>
 
-        <div class="card" id="tableArtifactsCard" style="display:none">
-          <h2>구조화 표 · 산출물</h2>
-          <div id="tableArtifactsBox"></div>
-        </div>
-
-        <div class="card">
-          <h2>결재 대기 카드 <span class="meta">인라인 네이티브 도장</span></h2>
-          <div id="pendingEffects">대기 중인 외부 발송이 없습니다.</div>
-        </div>
+    <main class="ws-body">
+      <!-- 단일 명령 입력창 -->
+      <div class="composer" data-zoom="oneline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--ink-muted);flex:none"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="qInput" type="search" autocomplete="off" aria-label="시킬 일이나 찾을 문서 입력" placeholder="시킬 일이나 찾을 문서를 적어 주세요… (⌘K)">
+        <button class="quiet icon-btn" id="btnVoice" aria-label="음성 입력" title="음성 입력">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        </button>
+        <button class="quiet icon-btn" id="btnTts" aria-label="요약 읽기" title="요약 읽기">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <button class="quiet" id="btnFind">찾기</button>
+        <button class="primary" id="btnAsk">실행</button>
       </div>
 
-      <div>
-        <div class="card">
-          <h2>내 자리 <span class="meta">placed_by='owner' (AI 이동 불가)</span></h2>
-          <div id="ownerGrid">불러오는 중…</div>
-        </div>
-      </div>
+      <!-- 확인 질문 & 모바일 도장 요청 -->
+      <div id="asksBanner"></div>
+      <div id="sealReqBanner"></div>
 
-      <div>
-        <div class="card">
-          <h2>말로 고치기 <span class="meta">수다 버퍼 → 매듭(knot) 즉시 반영</span></h2>
-          <p class="meta">구어체로 말하거나 적고 <b>"됐어 (매듭 짓기)"</b>를 누르면 대상 문구로 정제되어 <b>오늘</b> 카드에 즉시 반영됩니다. 눈으로 확인하기 전에는 외부 발송이 잠깁니다.</p>
-          <input id="draftPath" value="안내문구" style="width:100%;margin-bottom:6px;background:var(--bg)">
-          <textarea id="voiceDraftInput" placeholder="예: 이번 주 토요반 숙제는 1번만 풀어 오라고 고쳐 줘"></textarea>
-          <div class="row">
-            <button id="btnAddTurn">버퍼에 말 담기</button>
-            <button class="primary" id="btnKnot">됐어 (매듭 짓기)</button>
-            <button class="warn" id="btnMarkSeen">눈으로 확인 완료</button>
+      <!-- 1배율: 빠른 검색 · 한 줄 -->
+      <section id="tab-oneline" class="zoom-view">
+        <div class="section-block">
+          <h2 class="section-head">한 줄 요약 및 빠른 검색</h2>
+          <div id="oneLineSummary" class="surface-box">불러오는 중…</div>
+          <div id="oneLineHits" style="margin-top:14px"></div>
+        </div>
+      </section>
+
+      <!-- 2배율: 오늘 · 한 장 -->
+      <section id="tab-sheet" class="zoom-view active">
+        <div class="sheet-layout">
+          <div>
+            <!-- 결재 대기 항목 -->
+            <div class="section-block">
+              <h2 class="section-head">도장 확인 대기 <span class="meta">본체 승인 후 1회 실행</span></h2>
+              <div id="pendingEffects"><p class="meta">대기 중인 외부 발송이 없습니다.</p></div>
+            </div>
+
+            <!-- 실시간 대화 기록 -->
+            <div class="section-block">
+              <h2 class="section-head">대화 및 작업 기록 <span class="meta" id="jobCountMeta"></span></h2>
+              <div id="liveStreamBox" class="stream-box" style="display:none" aria-live="polite"></div>
+              <div id="chatThread"><p class="meta">위 입력창에 일을 적고 Enter를 누르면 연결된 두뇌가 문서를 확인해 정리합니다.</p></div>
+            </div>
+
+            <!-- 오늘 요약 & 문서 출고 -->
+            <div class="section-block">
+              <h2 class="section-head">오늘 요약
+                <span class="row" style="margin-top:0">
+                  <button id="btnRecipe">요약 갱신</button>
+                  <button id="btnExportPdf">PDF</button>
+                  <button id="btnExportHtml">HTML</button>
+                  <button id="btnExportXlsx">XLSX</button>
+                  <button id="btnExportHwpx">HWPX</button>
+                </span>
+              </h2>
+              <div id="todayCards">불러오는 중…</div>
+              <div id="todayUnseen"></div>
+            </div>
+
+            <!-- 웹 조회 보고 -->
+            <div class="section-block" id="browseReportsCard" style="display:none">
+              <h2 class="section-head">웹 조회 보고 <span class="tag">웹 조회 참고</span></h2>
+              <div id="browseReportsBox"></div>
+            </div>
+
+            <!-- 구조화 표 산출물 -->
+            <div class="section-block" id="tableArtifactsCard" style="display:none">
+              <h2 class="section-head">정리 표 · 산출물</h2>
+              <div id="tableArtifactsBox"></div>
+            </div>
           </div>
-          <h3 style="margin-top:12px">열린 말 버퍼</h3>
-          <ul id="turnList" class="clean"></ul>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- 3배율: 한 판 (3단 작업대) -->
-  <section id="tab-board" class="zoom-view">
-    <div class="grid-board">
-      <!-- 왼쪽: 근거 & 폴더 색인 -->
-      <div class="card">
-        <h2>근거 (Evidence) &amp; 폴더 색인
-          <button class="primary" id="btnPickIngest">📂 폴더/파일 색인</button>
-        </h2>
-        <div class="row" style="margin-top:0;margin-bottom:8px">
-          <input id="ingestPathInput" type="text" placeholder="폴더 또는 파일 절대 경로 입력" style="flex:1;background:var(--bg)">
-          <button id="btnRunIngest">색인 실행</button>
-        </div>
-        <div id="dropzone" class="dropzone">여기에 문서 파일(.xlsx, .pdf, .md, .txt, .hwpx 등)을 끌어다 놓으면 무파괴 색인됩니다</div>
-        <div id="ingestStatus" class="meta" style="margin-top:6px"></div>
+          <div>
+            <!-- 백그라운드 핸즈프리 음성 메신저 -->
+            <div class="section-block">
+              <h2 class="section-head">백그라운드 음성 메신저
+                <div class="seg-group" role="group" aria-label="음성 메신저 읽기 모드">
+                  <button class="seg-btn" data-vmmode="off">꺼짐</button>
+                  <button class="seg-btn active" data-vmmode="announce_sender">발신자 안내</button>
+                  <button class="seg-btn" data-vmmode="read_aloud">바로 읽기</button>
+                </div>
+              </h2>
+              <p class="meta" style="margin:0 0 10px">카톡·슬랙·텔레그램 창을 띄우지 않고 온디바이스 음성으로 듣고, 말한 그대로 복창 확인 후 전송합니다.</p>
+              <div id="vmInboxList"></div>
+              <div class="row" style="margin-top:10px">
+                <input id="vmDictateInput" type="text" autocomplete="off" aria-label="음성 답장 발화" placeholder="예: 박지훈 님 카톡에 공항 도착했어 30분 뒤에 보자라고 그대로 보내줘" style="flex:1">
+                <button id="btnVmDictate">복창 준비</button>
+              </div>
+              <div id="vmPendingBox" style="margin-top:8px"></div>
+            </div>
 
-        <h3 style="margin-top:12px">선택한 근거 원문</h3>
-        <div id="evidenceDetail" class="pre">사실·검색 결과·표 출처 칩을 누르면 원본 파일명, SHA-256 지문, 전후 문맥이 여기 표시됩니다.</div>
-        <div class="row" id="evidenceActions" style="display:none">
-          <button id="btnRevealEvidence">Finder에서 보기</button>
-        </div>
+            <!-- 고정 메모 -->
+            <div class="section-block">
+              <h2 class="section-head">고정 메모 <span class="meta">AI 변경 불가</span></h2>
+              <div id="ownerGrid">불러오는 중…</div>
+            </div>
 
-        <h3 style="margin-top:12px">색인 사실 (Fact)</h3>
-        <div id="factList"></div>
-      </div>
+            <!-- 말로 고치기 -->
+            <div class="section-block">
+              <h2 class="section-head">말로 고치기 <span class="meta">버퍼 정리 후 반영</span></h2>
+              <p class="meta" style="margin:0 0 8px">구어체로 적고 <b>반영하기</b>를 누르면 요약 문구에 바로 반영됩니다. 확인 전에는 외부 발송이 잠깁니다.</p>
+              <input id="draftPath" value="안내문구" aria-label="수정 대상 항목" style="margin-bottom:8px">
+              <textarea id="voiceDraftInput" aria-label="말로 고칠 내용" placeholder="예: 출발 전 탑승권과 법인카드를 꼭 챙기라고 고쳐 줘"></textarea>
+              <div class="row">
+                <button id="btnAddTurn">버퍼에 담기</button>
+                <button class="ink" id="btnKnot">반영하기</button>
+                <button class="warn" id="btnMarkSeen">확인 완료</button>
+              </div>
+              <h3 class="sub-head">열린 말 버퍼</h3>
+              <ul id="turnList" class="clean"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <!-- 가운데: 작업판 & 12-연산 반응형 렌즈 -->
-      <div>
-        <div class="card">
-          <h2>작업판 · &#123;f:anchor&#125; 안내문</h2>
-          <div id="viewArtifactBox" class="pre">불러오는 중…</div>
-        </div>
-        <div class="card">
-          <h2>12-연산 반응형 수업판
-            <span>
-              <button class="primary" id="btnLensTeacher">교사용</button>
-              <button id="btnLensStudent">학생용 (정답 비가시)</button>
-              <button id="btnExportTeacherLens">교사용 HTML 출고</button>
-              <button id="btnExportStudentLens">학생용 HTML 출고</button>
-            </span>
-          </h2>
-          <iframe id="lensFrame" class="lens" sandbox="allow-scripts" src="/lens?mode=teacher" title="12-연산 반응형 수업판"></iframe>
-        </div>
-      </div>
+      <!-- 3배율: 문서와 출처 · 한 판 -->
+      <section id="tab-board" class="zoom-view">
+        <div class="board-layout">
+          <!-- 왼쪽: 원문 근거 및 폴더 색인 -->
+          <div class="section-block" style="padding-top:0;border-top:0">
+            <h2 class="section-head">원문 근거 및 색인
+              <button class="primary" id="btnPickIngest">폴더·파일 추가</button>
+            </h2>
+            <div class="row" style="margin-top:0;margin-bottom:8px">
+              <input id="ingestPathInput" type="text" autocomplete="off" aria-label="문서 경로 입력" placeholder="폴더 또는 파일 경로 입력…" style="flex:1">
+              <button id="btnRunIngest">색인</button>
+            </div>
+            <div id="dropzone" class="dropzone">여기에 문서 파일(.hwpx, .xlsx, .pdf, .md 등)을 놓으면 원본을 건드리지 않고 색인합니다</div>
+            <div id="ingestStatus" class="meta" style="margin-top:6px" aria-live="polite"></div>
 
-      <!-- 오른쪽: 대문 & 사슬 감사 & 출고 목록 -->
-      <div>
-        <div class="card">
-          <h2>대문 &amp; 사슬 감사 (Gate &amp; Audit)</h2>
-          <div id="gateAuditBox" class="pre">불러오는 중…</div>
-          <h3 style="margin-top:12px">Claude ↔ Codex 인수인계표 (wake)</h3>
-          <div id="wakeBox" class="pre">인수인계 기록 없음</div>
-          <h3 style="margin-top:12px">출고된 문서</h3>
-          <div id="exportList"><span class="meta">아직 출고된 문서가 없습니다.</span></div>
-          <h3 style="margin-top:12px">웹 브라우저 증거 &amp; 참고(grade=1)</h3>
-          <div id="boardBrowseList"><span class="meta">수집된 웹 브라우저 보고가 없습니다.</span></div>
+            <h3 class="sub-head">선택한 근거 원문</h3>
+            <div id="evidenceDetail" class="surface-box">항목이나 검색 결과를 누르면 원본 파일명, 해시 지문, 전후 문맥이 표시됩니다.</div>
+            <div class="row" id="evidenceActions" style="display:none">
+              <button id="btnRevealEvidence">Finder에서 보기</button>
+            </div>
+
+            <h3 class="sub-head">확인된 문서 사실</h3>
+            <div id="factList"></div>
+          </div>
+
+          <!-- 가운데: 원문 연결 문서 & 인터랙티브 보드 -->
+          <div>
+            <div class="section-block" style="padding-top:0;border-top:0">
+              <h2 class="section-head">원문 연결 문서 <span class="tag ok">원문 연결됨</span></h2>
+              <div id="viewArtifactBox" class="surface-box">불러오는 중…</div>
+            </div>
+            <div class="section-block">
+              <h2 class="section-head">인터랙티브 보드
+                <span class="row" style="margin-top:0">
+                  <button class="primary" id="btnLensTeacher">작성자 보기</button>
+                  <button id="btnLensStudent">공유용 보기</button>
+                  <button id="btnExportTeacherLens">작성자 HTML</button>
+                  <button id="btnExportStudentLens">공유용 HTML</button>
+                </span>
+              </h2>
+              <iframe id="lensFrame" class="lens" sandbox="allow-scripts" src="/lens?mode=author" title="인터랙티브 보드"></iframe>
+            </div>
+          </div>
+
+          <!-- 오른쪽: 감사 · 인수인계 · 출고 목록 -->
+          <div class="section-block" style="padding-top:0;border-top:0">
+            <h2 class="section-head">무결성 감사</h2>
+            <div id="gateAuditBox" class="surface-box">불러오는 중…</div>
+            <h3 class="sub-head">두뇌 인수인계 기록</h3>
+            <div id="wakeBox" class="surface-box">인수인계 기록 없음</div>
+            <h3 class="sub-head">출고된 문서</h3>
+            <div id="exportList"><span class="meta">아직 출고된 문서가 없습니다.</span></div>
+            <h3 class="sub-head">웹 조회 참고</h3>
+            <div id="boardBrowseList"><span class="meta">수집된 웹 조회 보고가 없습니다.</span></div>
+          </div>
         </div>
-      </div>
-    </div>
-  </section>
-</main>
+      </section>
+    </main>
+  </div>
+</div>
 
 <!-- 아이폰 QR 모달 -->
 <div class="modal-bg" id="qrModal">
   <div class="modal">
-    <h2 style="margin:0 0 8px;display:flex;justify-content:space-between;align-items:center">
-      <span>📱 아이폰 QR 연결 (M3 이중 리스너)</span>
+    <h2 class="section-head">
+      <span>아이폰 동반 연결</span>
       <button id="btnCloseQr">닫기</button>
     </h2>
-    <p class="meta">아이폰 카메라로 스캔하면 1회용 코드로 안전하게 연결됩니다. 외부 발송 최종 도장은 여전히 이 맥에서만 찍을 수 있습니다.</p>
-    <div id="qrSvgWrap" class="qr-box">QR 생성 중…</div>
-    <div id="qrMeta" class="pre" style="font-size:12px"></div>
-    <h3 style="margin-top:10px">연결된 기기</h3>
+    <p class="meta">아이폰 카메라로 스캔하면 1회용 코드로 연결됩니다. 외부 발송 최종 도장은 이 맥 본체에서만 승인할 수 있습니다.</p>
+    <div id="qrSvgWrap" class="qr-box">QR 코드 생성 중…</div>
+    <div id="qrMeta" class="surface-box mono"></div>
+    <h3 class="sub-head">연결된 기기</h3>
     <div id="pairedDevicesBox" class="meta">없음</div>
-    <div class="row" style="margin-top:12px">
+    <div class="row" style="margin-top:14px">
       <button class="primary" id="btnRegenQr">새 QR 발급</button>
-      <button class="warn" id="btnRevokeAll">모든 모바일 연결 끊기</button>
+      <button class="warn" id="btnRevokeAll">모든 연결 끊기</button>
     </div>
   </div>
 </div>
 
-<!-- 브라우저 스크린샷 인라인 라이트박스 모달 -->
+<!-- 브라우저 스크린샷 라이트박스 모달 -->
 <div class="modal-bg" id="shotLightboxModal">
   <div class="modal" style="max-width:960px;width:92vw">
-    <h2 style="margin:0 0 8px;display:flex;justify-content:space-between;align-items:center">
-      <span id="shotLightboxTitle">웹 브라우저 증거 스크린샷</span>
+    <h2 class="section-head">
+      <span id="shotLightboxTitle">웹 조회 증거 스크린샷</span>
       <button id="btnCloseShotLightbox">닫기</button>
     </h2>
     <div style="text-align:center;max-height:78vh;overflow:auto">
-      <img id="shotLightboxImg" src="" alt="웹 브라우저 증거 스크린샷 확대" style="max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line)">
+      <img id="shotLightboxImg" src="" alt="웹 조회 증거 스크린샷 확대" style="max-width:100%;height:auto;border-radius:8px;border:1px solid var(--border-hairline)">
     </div>
   </div>
 </div>
@@ -772,7 +1295,7 @@ table.data th{{background:var(--soft)}}
 const CSRF = {safe_csrf};
 let CURRENT_MATTER = {safe_matter};
 let STATE = null;
-let LENS_MODE = "teacher";
+let LENS_MODE = "author";
 let ACTIVE_SSE = null;
 let LAST_EVIDENCE_PATH = "";
 let MEDIA_REC = null;
@@ -789,7 +1312,7 @@ function openShotLightbox(src, title) {{
   const ttl = document.getElementById("shotLightboxTitle");
   if (!modal || !img) return;
   img.src = src || "";
-  if (ttl) ttl.textContent = title || "웹 브라우저 증거 스크린샷";
+  if (ttl) ttl.textContent = title || "웹 조회 증거 스크린샷";
   modal.classList.add("open");
 }}
 function closeShotLightbox() {{
@@ -834,13 +1357,12 @@ function postBridge(action, payload = {{}}) {{
   return false;
 }}
 
-// Swift SallimApp.swift callbacks
 window.__onNativeFoldersPicked = async (paths) => {{
   if (!paths || !paths.length) return;
   await runIngestPaths(paths);
 }};
 window.__onMicPartial = (text) => {{
-  document.getElementById("voiceStatus").textContent = "🎙️ 듣는 중: " + text;
+  document.getElementById("voiceStatus").textContent = "듣는 중: " + text;
   document.getElementById("qInput").value = text;
 }};
 window.__onMicFinal = (text) => {{
@@ -851,16 +1373,22 @@ window.__onOpenMobileQR = () => openQrModal();
 window.__onFocusVoice = () => document.getElementById("btnVoice").click();
 
 function switchTab(name) {{
-  document.querySelectorAll(".zoom-tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".zoom-tabs button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".zoom-view").forEach(v => v.classList.toggle("active", v.id === "tab-" + name));
+  try {{ if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name); }} catch (_) {{}}
 }}
-document.querySelectorAll(".zoom-tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+document.querySelectorAll(".zoom-tabs button[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+(function initTabFromHash() {{
+  const h = (location.hash || "").replace("#", "");
+  if (h === "board" || h === "oneline" || h === "sheet") switchTab(h);
+}})();
 
 function updateLensIframe() {{
   const fr = document.getElementById("lensFrame");
   fr.src = `/lens?mode=${{encodeURIComponent(LENS_MODE)}}&matter_id=${{encodeURIComponent(CURRENT_MATTER)}}&ts=${{Date.now()}}`;
-  document.getElementById("btnLensTeacher").classList.toggle("primary", LENS_MODE === "teacher");
-  document.getElementById("btnLensStudent").classList.toggle("primary", LENS_MODE === "student");
+  const isAuthor = LENS_MODE === "author" || LENS_MODE === "teacher";
+  document.getElementById("btnLensTeacher").classList.toggle("primary", isAuthor);
+  document.getElementById("btnLensStudent").classList.toggle("primary", !isAuthor);
 }}
 
 async function openEvidence(params) {{
@@ -869,9 +1397,9 @@ async function openEvidence(params) {{
     const res = await api("/api/open?" + qs);
     const blk = res.block || (res.blocks && res.blocks[0]);
     if (!blk) return;
-    const ctxLines = (res.context || [blk]).map(b => (b.id === blk.id ? "▶ " : "  ") + `[${{b.anchor}}] ${{b.text}}`).join("\\n");
+    const ctxLines = (res.context || [blk]).map(b => (b.id === blk.id ? "▸ " : "  ") + `[${{b.anchor}}] ${{b.text}}`).join("\\n");
     document.getElementById("evidenceDetail").textContent =
-      `원본 파일: ${{blk.path || "-" }}\\nSHA-256: ${{blk.sha256 || "-"}}\\n자리표(anchor): ${{blk.anchor || "-"}}\\n\\n[전후 문맥]\\n${{ctxLines}}`;
+      `원본 파일: ${{blk.path || "-"}}\\n해시 지문: ${{blk.sha256 || "-"}}\\n문서 위치: ${{blk.anchor || "-"}}\\n\\n[전후 문맥]\\n${{ctxLines}}`;
     LAST_EVIDENCE_PATH = blk.path || "";
     document.getElementById("evidenceActions").style.display = LAST_EVIDENCE_PATH && !LAST_EVIDENCE_PATH.startsWith("demo://") ? "flex" : "none";
     switchTab("board");
@@ -894,58 +1422,130 @@ async function loadBrains() {{
 function showBrain() {{
   if (!BRAINS) return;
   const who = (BRAINS.now && BRAINS.now[HUSH ? "hush" : "open"]) || "모델 없이";
-  const bb = document.getElementById("brainBadge");
-  bb.className = "pill ok";
-  bb.textContent = "두뇌: " + who + (HUSH ? " · 이 맥에서만" : "") + " (연결 센터)";
+  const bb = document.getElementById("brainBadgeVal");
+  if (bb) {{
+    bb.className = "status-val ok";
+    bb.textContent = who + (HUSH ? " · 로컬" : "");
+  }}
+}}
+
+function renderVoiceMessenger(vm) {{
+  const modeMap = {{ off: "꺼짐", announce_sender: "발신자 안내", read_aloud: "바로 읽기" }};
+  const policy = (vm && vm.policy) || {{ read_mode: "announce_sender" }};
+  const badge = document.getElementById("voiceMessengerBadge");
+  if (badge) {{
+    badge.textContent = modeMap[policy.read_mode] || policy.read_mode;
+    badge.className = "status-val " + (policy.read_mode === "off" ? "" : "ok");
+  }}
+  document.querySelectorAll("[data-vmmode]").forEach(btn => {{
+    btn.classList.toggle("active", btn.dataset.vmmode === policy.read_mode);
+  }});
+  const msgs = (vm && vm.recent_messages) || [];
+  document.getElementById("vmInboxList").innerHTML = msgs.length
+    ? msgs.slice(-3).reverse().map(m => `
+      <div class="item-row" style="padding:8px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b>${{escapeHtml(m.sender)}}</b>
+          <span class="tag">${{escapeHtml(m.channel === "kakao_companion" ? "카톡" : m.channel)}}</span>
+        </div>
+        <div class="meta" style="margin-top:2px;color:var(--ink-primary)">${{escapeHtml(m.text)}}</div>
+      </div>`).join("")
+    : `<div class="meta">수신된 백그라운드 메시지가 없습니다.</div>`;
+
+  const pendings = (vm && vm.pending_challenges) || [];
+  document.getElementById("vmPendingBox").innerHTML = pendings.length
+    ? pendings.slice(-2).map(ch => `
+      <div class="unseen-banner" style="margin-top:6px">
+        <div><b>복창 확인 대기</b></div>
+        <div style="margin-top:4px">${{escapeHtml(ch.readback_prompt)}}</div>
+        <div class="row">
+          <button class="primary vm-confirm-btn" data-cid="${{escapeHtml(ch.challenge_id)}}" data-ans="응 보내">응 보내</button>
+          <button class="warn vm-confirm-btn" data-cid="${{escapeHtml(ch.challenge_id)}}" data-ans="취소">취소</button>
+        </div>
+      </div>`).join("")
+    : "";
+  document.querySelectorAll(".vm-confirm-btn").forEach(b => {{
+    b.onclick = async () => {{
+      try {{
+        await api("/api/voice-messenger/confirm", {{
+          method: "POST",
+          body: {{ challenge_id: b.dataset.cid, spoken_answer: b.dataset.ans }}
+        }});
+      }} catch (e) {{
+        alert(e.message);
+      }}
+      await refresh();
+    }};
+  }});
 }}
 
 async function refresh() {{
   STATE = await api("/api/state?matter_id=" + encodeURIComponent(CURRENT_MATTER));
   CURRENT_MATTER = STATE.matter_id;
 
-  // 시연 배너
   document.getElementById("demoBanner").style.display = STATE.is_demo ? "flex" : "none";
 
-  // 건 목록
   const ms = document.getElementById("matterSelect");
   const matters = STATE.matters || [];
-  ms.innerHTML = matters.map(m => `<option value="${{escapeHtml(m.id)}}" ${{m.id === CURRENT_MATTER ? "selected" : ""}}>${{m.locked ? "🔒 " : ""}}${{m.hush ? "🤫 " : ""}}${{escapeHtml(m.title)}}</option>`).join("");
+  ms.innerHTML = matters.map(m => `<option value="${{escapeHtml(m.id)}}" ${{m.id === CURRENT_MATTER ? "selected" : ""}}>${{escapeHtml(m.title)}}</option>`).join("");
+  document.getElementById("matterList").innerHTML = matters.map(m => `
+    <button class="matter-btn ${{m.id === CURRENT_MATTER ? "active" : ""}}" data-mid="${{escapeHtml(m.id)}}">
+      <span class="matter-title-txt">${{escapeHtml(m.title)}}</span>
+      ${{m.hush ? `<span class="tag">비밀</span>` : (m.locked ? `<span class="tag">잠김</span>` : "")}}
+    </button>`).join("");
+  document.querySelectorAll("#matterList .matter-btn").forEach(btn => {{
+    btn.onclick = async () => {{
+      CURRENT_MATTER = btn.dataset.mid;
+      await refresh();
+      updateLensIframe();
+    }};
+  }});
+
   const curMatterObj = matters.find(m => m.id === CURRENT_MATTER);
-  document.getElementById("btnLockMatter").textContent = (curMatterObj && curMatterObj.locked) ? "🔒 잠김" : "🔓 열림";
+  document.getElementById("activeMatterTitle").textContent = curMatterObj ? curMatterObj.title : CURRENT_MATTER;
+  const lockBtn = document.getElementById("btnLockMatter");
+  lockBtn.textContent = (curMatterObj && curMatterObj.locked) ? "잠김" : "잠금 해제됨";
+  lockBtn.classList.toggle("active-toggle", !!(curMatterObj && curMatterObj.locked));
+
   HUSH = !!(curMatterObj && curMatterObj.hush);
   const hb = document.getElementById("btnHushMatter");
   if (hb) {{
     hb.setAttribute("aria-pressed", String(HUSH));
     hb.textContent = HUSH ? "비밀 서랍 켜짐" : "비밀 서랍";
-    hb.classList.toggle("primary", HUSH);
+    hb.classList.toggle("active-toggle", HUSH);
   }}
   if (!ACTIVE_SSE) showBrain();
 
   const chain = STATE.chain;
   const cb = document.getElementById("chainBadge");
-  cb.textContent = chain.ok ? `해시 사슬 정상 (${{chain.count}}건)` : "해시 사슬 이상!";
-  cb.className = "pill " + (chain.ok ? "ok" : "warn");
+  cb.textContent = chain.ok ? `정상 (${{chain.count}}건)` : "이상 감지";
+  cb.className = "status-val " + (chain.ok ? "ok" : "warn");
 
   const view = STATE.latest_view;
   const chkb = document.getElementById("checkedBadge");
-  chkb.textContent = view && view.checked_at ? `자료 확인: ${{view.checked_at}}` : "자료 확인 시각 없음";
-  chkb.className = "pill " + (view && view.checked_at ? "ok" : "warn");
+  chkb.textContent = view && view.checked_at ? view.checked_at.slice(5, 16).replace("T", " ") : "대기 중";
+  chkb.className = "status-val " + (view && view.checked_at ? "ok" : "");
 
   const mob = STATE.mobile || {{}};
   const mb = document.getElementById("mobileBadge");
   const activeDevs = (mob.devices || []).filter(d => !d.revoked_at).length;
-  mb.textContent = mob.running ? `모바일: 켜짐 (기기 ${{activeDevs}}대)` : "모바일: 꺼짐";
-  mb.className = "pill " + (mob.running ? "ok" : "");
+  mb.textContent = mob.running ? `연결됨 (${{activeDevs}}대)` : "꺼짐";
+  mb.className = "status-val " + (mob.running ? "ok" : "");
 
-  // sallim_ask 질문 카드
+  renderVoiceMessenger(STATE.voice_messenger);
+
+  // 확인 질문 카드
   const asks = STATE.asks || [];
   document.getElementById("asksBanner").innerHTML = asks.map(a => `
-    <div class="card ask-card">
-      <h2>❓ 집사의 확인 질문 <span class="meta">${{escapeHtml(a.about)}}</span></h2>
-      <div>${{escapeHtml(a.question)}}</div>
+    <div class="callout-ask">
+      <div class="section-head" style="margin-bottom:6px">
+        <span>확인이 필요합니다</span>
+        <span class="meta">${{escapeHtml(a.about)}}</span>
+      </div>
+      <div style="font-size:14px">${{escapeHtml(a.question)}}</div>
       <div class="row">
         ${{(a.options || []).map(opt => `<button class="primary ask-ans-btn" data-aid="${{escapeHtml(a.id)}}" data-val="${{escapeHtml(opt)}}">${{escapeHtml(opt)}}</button>`).join("")}}
-        <input type="text" class="ask-custom-in" data-aid="${{escapeHtml(a.id)}}" placeholder="직접 답변 입력…" style="flex:1;min-width:160px;background:#fff">
+        <input type="text" class="ask-custom-in" data-aid="${{escapeHtml(a.id)}}" placeholder="직접 답변 입력…" style="flex:1;min-width:160px;background:var(--bg-sheet)">
         <button class="ask-custom-btn" data-aid="${{escapeHtml(a.id)}}">답변 보내기</button>
       </div>
     </div>`).join("");
@@ -962,7 +1562,7 @@ async function refresh() {{
   // 모바일 도장 요청 배너
   const sreqs = (mob.seal_requests || []).slice(-3);
   document.getElementById("sealReqBanner").innerHTML = sreqs.length
-    ? `<div class="card" style="border:2px solid var(--warn);background:#fff6f2"><b>📱 아이폰에서 도장 결재 요청이 도착했습니다 (${{sreqs.length}}건)</b><div class="row">${{sreqs.map(r => `<button class="primary inline-seal-btn" data-eid="${{escapeHtml(r.effect_id)}}">네이티브 도장 찍기: ${{escapeHtml(r.purpose)}}</button>`).join("")}}</div></div>`
+    ? `<div class="callout-seal"><b>아이폰에서 도장 확인 요청이 도착했습니다 (${{sreqs.length}}건)</b><div class="row">${{sreqs.map(r => `<button class="primary inline-seal-btn" data-eid="${{escapeHtml(r.effect_id)}}">도장 확인하기: ${{escapeHtml(r.purpose)}}</button>`).join("")}}</div></div>`
     : "";
 
   // 대화 스레드
@@ -970,25 +1570,31 @@ async function refresh() {{
   document.getElementById("jobCountMeta").textContent = jobs.length ? `최근 ${{jobs.length}}건` : "";
   document.getElementById("chatThread").innerHTML = jobs.length
     ? jobs.slice(0, 8).map(j => `
-      <div style="border-bottom:1px solid var(--line);padding:8px 0">
-        <div class="meta"><b>나:</b> ${{escapeHtml(j.prompt)}} <span class="pill">${{escapeHtml(j.status)}}</span> ${{j.model_label ? `<span class="pill relay">${{escapeHtml(j.model_label)}}</span>` : ""}}</div>
-        <div class="pre" style="margin-top:4px">${{escapeHtml(j.output_text || j.error || "진행 중…")}}</div>
+      <div class="item-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-weight:600">${{escapeHtml(j.prompt)}}</span>
+          <span>
+            ${{j.model_label ? `<span class="tag info">${{escapeHtml(j.model_label)}}</span>` : ""}}
+            <span class="tag ${{j.status === "completed" ? "ok" : ""}}">${{escapeHtml(j.status === "completed" ? "완료" : j.status)}}</span>
+          </span>
+        </div>
+        <div class="surface-box" style="margin-top:8px">${{escapeHtml(j.output_text || j.error || "진행 중…")}}</div>
       </div>`).join("")
-    : `<p class="meta">위 한 줄 창에 말을 걸고 Enter를 누르면 구독 두뇌가 실시간으로 일합니다.</p>`;
+    : `<p class="meta">위 입력창에 일을 적고 Enter를 누르면 연결된 두뇌가 문서를 확인해 정리합니다.</p>`;
 
   // 한 줄 요약
   document.getElementById("oneLineSummary").textContent = view
-    ? `${{view.rendered}}\\n\\n[템플릿 자리표] ${{view.template}}`
-    : "아직 발행된 안내 카드가 없습니다. 무모델 레시피를 실행해 보세요.";
+    ? view.rendered
+    : "아직 생성된 요약이 없습니다. 요약 갱신 버튼을 눌러 시작해 보세요.";
 
-  // 오늘 카드 & 미확인 음성 수정 인라인 배지
+  // 오늘 요약 & 미확인 음성 수정
   document.getElementById("todayCards").innerHTML = view
-    ? `<div class="pre">${{escapeHtml(view.rendered)}}</div><p class="meta">원본 확인 시각: ${{escapeHtml(view.checked_at || "없음")}} · 세대 #${{view.input_gen}}</p>`
-    : `<p class="meta">레시피 실행 전입니다.</p>`;
+    ? `<div class="surface-box">${{escapeHtml(view.rendered)}}</div><p class="meta" style="margin:6px 0 0">원본 확인 시각: ${{escapeHtml(view.checked_at || "없음")}} · 판 #${{view.input_gen}}</p>`
+    : `<p class="meta">요약 생성 전입니다.</p>`;
 
   const unseen = STATE.unseen_ops || [];
   document.getElementById("todayUnseen").innerHTML = unseen.length
-    ? `<div class="unseen-banner"><b>⚠ 말로 고침 · 눈으로 확인 필요 (${{unseen.length}}건)</b>: ${{unseen.map(u => `${{escapeHtml(u.path)}}="${{escapeHtml(u.new_val)}}"`).join(", ")}}<div class="row"><button class="primary" id="btnInlineSeen">눈으로 확인 완료 (발송 잠금 해제)</button></div></div>`
+    ? `<div class="unseen-banner"><b>말로 수정한 항목 확인 필요 (${{unseen.length}}건)</b>: ${{unseen.map(u => `${{escapeHtml(u.path)}}="${{escapeHtml(u.new_val)}}"`).join(", ")}}<div class="row"><button class="primary" id="btnInlineSeen">확인 완료 (발송 잠금 해제)</button></div></div>`
     : "";
   const inlineSeen = document.getElementById("btnInlineSeen");
   if (inlineSeen) inlineSeen.onclick = async () => {{
@@ -996,35 +1602,38 @@ async function refresh() {{
     await refresh();
   }};
 
-  // 자율 브라우저 보고 & 증거 스크린샷 카드 (오늘 / 한 판)
+  // 웹 조회 보고
   const bReps = STATE.browse_reports || [];
   const bCard = document.getElementById("browseReportsCard");
   if (bReps.length) {{
     bCard.style.display = "block";
-    const statusLabel = st => st === "completed" ? "완료" : (st === "paused_human_verification" ? "사람 확인 대기" : (st === "draft_requires_seal" ? "도장 결재 대기" : "실패"));
+    const statusLabel = st => st === "completed" ? "완료" : (st === "paused_human_verification" ? "사람 확인 대기" : (st === "draft_requires_seal" ? "도장 확인 대기" : "실패"));
     const statusClass = st => st === "completed" ? "ok" : "warn";
     document.getElementById("browseReportsBox").innerHTML = bReps.slice(0, 6).map(r => `
-      <div class="bshot-card">
-        <div><b>${{escapeHtml(r.title || r.goal || "웹 브라우저 보고")}}</b>
-          <span class="pill ${{statusClass(r.status)}}">${{escapeHtml(statusLabel(r.status))}}</span>
-          <span class="pill">grade=1 참고</span>
+      <div class="item-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>${{escapeHtml(r.title || r.goal || "웹 조회 결과")}}</b>
+          <span>
+            <span class="tag ${{statusClass(r.status)}}">${{escapeHtml(statusLabel(r.status))}}</span>
+            <span class="tag">웹 조회 참고</span>
+          </span>
         </div>
-        <div class="meta" style="word-break:break-all">출처: ${{escapeHtml(r.final_url || r.start_url)}} · ${{escapeHtml(r.created_at_iso || "")}}</div>
-        ${{r.summary_text ? `<div class="pre" style="margin-top:6px">${{escapeHtml(r.summary_text.slice(0, 320))}}</div>` : ""}}
-        ${{r.screenshot_url ? `<img class="bshot-thumb" src="${{escapeHtml(r.screenshot_url)}}" data-shot-src="${{escapeHtml(r.screenshot_url)}}" data-shot-title="${{escapeHtml(r.title || r.final_url || '웹 브라우저 증거 스크린샷')}}" alt="웹 브라우저 증거 스크린샷">` : ""}}
+        <div class="meta" style="word-break:break-all;margin-top:2px">${{escapeHtml(r.final_url || r.start_url)}}</div>
+        ${{r.summary_text ? `<div class="surface-box" style="margin-top:6px">${{escapeHtml(r.summary_text.slice(0, 320))}}</div>` : ""}}
+        ${{r.screenshot_url ? `<img class="bshot-thumb" src="${{escapeHtml(r.screenshot_url)}}" data-shot-src="${{escapeHtml(r.screenshot_url)}}" data-shot-title="${{escapeHtml(r.title || r.final_url || '웹 조회 증거 스크린샷')}}" alt="웹 조회 증거 스크린샷">` : ""}}
       </div>`).join("");
     document.getElementById("boardBrowseList").innerHTML = bReps.slice(0, 6).map(r => `
-      <div class="hit" style="cursor:default">
-        <b>${{escapeHtml(r.title || r.final_url)}}</b> <span class="pill">grade=1 참고</span>
-        <div class="meta" style="word-break:break-all">${{escapeHtml(r.final_url || r.start_url)}} · ${{escapeHtml(statusLabel(r.status))}}</div>
+      <div class="item-row">
+        <b>${{escapeHtml(r.title || r.final_url)}}</b> <span class="tag">웹 조회 참고</span>
+        <div class="meta" style="word-break:break-all">${{escapeHtml(r.final_url || r.start_url)}}</div>
         ${{r.screenshot_url ? `<img class="bshot-thumb" style="max-height:130px" src="${{escapeHtml(r.screenshot_url)}}" data-shot-src="${{escapeHtml(r.screenshot_url)}}" data-shot-title="${{escapeHtml(r.title || r.final_url || '스크린샷')}}" alt="스크린샷">` : ""}}
       </div>`).join("");
     document.querySelectorAll(".bshot-thumb").forEach(img => {{
-      img.onclick = () => openShotLightbox(img.dataset.shotSrc || img.src, img.dataset.shotTitle || "웹 브라우저 증거 스크린샷");
+      img.onclick = () => openShotLightbox(img.dataset.shotSrc || img.src, img.dataset.shotTitle || "웹 조회 증거 스크린샷");
     }});
   }} else {{
     bCard.style.display = "none";
-    document.getElementById("boardBrowseList").innerHTML = `<span class="meta">수집된 웹 브라우저 보고가 없습니다.</span>`;
+    document.getElementById("boardBrowseList").innerHTML = `<span class="meta">수집된 웹 조회 보고가 없습니다.</span>`;
   }}
 
   // 구조화 표 아티팩트
@@ -1037,9 +1646,9 @@ async function refresh() {{
         const spec = JSON.parse(t.content || "{{}}");
         const cols = spec.columns || [];
         const rows = spec.rows || [];
-        return `<div style="margin-bottom:12px"><b>${{escapeHtml(t.title)}}</b> <button class="export-table-btn" data-aid="${{escapeHtml(t.id)}}" data-title="${{escapeHtml(t.title)}}">CSV/PDF 출고</button><table class="data"><thead><tr>${{cols.map(c => `<th>${{escapeHtml(c)}}</th>`).join("")}}<th>출처</th></tr></thead><tbody>${{rows.map(r => `<tr>${{(r.cells || []).map(c => `<td>${{escapeHtml(c)}}</td>`).join("")}}<td>${{r.source_blob_id ? `<span class="chip table-src-chip" data-blob="${{escapeHtml(r.source_blob_id)}}">${{escapeHtml(r.anchor || "원문")}}</span>` : escapeHtml(r.anchor || "-")}}</td></tr>`).join("")}}</tbody></table></div>`;
+        return `<div class="item-row"><div style="display:flex;justify-content:space-between;align-items:center"><b>${{escapeHtml(t.title)}}</b> <button class="export-table-btn" data-aid="${{escapeHtml(t.id)}}" data-title="${{escapeHtml(t.title)}}">CSV · PDF 출고</button></div><table class="data"><thead><tr>${{cols.map(c => `<th>${{escapeHtml(c)}}</th>`).join("")}}<th>출처</th></tr></thead><tbody>${{rows.map(r => `<tr>${{(r.cells || []).map(c => `<td>${{escapeHtml(c)}}</td>`).join("")}}<td>${{r.source_blob_id ? `<span class="chip table-src-chip" data-blob="${{escapeHtml(r.source_blob_id)}}">${{escapeHtml(r.anchor || "원문")}}</span>` : escapeHtml(r.anchor || "-")}}</td></tr>`).join("")}}</tbody></table></div>`;
       }} catch (_) {{
-        return `<div><b>${{escapeHtml(t.title)}}</b><div class="pre">${{escapeHtml(t.content)}}</div></div>`;
+        return `<div class="item-row"><b>${{escapeHtml(t.title)}}</b><div class="surface-box">${{escapeHtml(t.content)}}</div></div>`;
       }}
     }}).join("");
     document.querySelectorAll(".table-src-chip").forEach(el => el.onclick = () => openEvidence({{ blob_id: el.dataset.blob }}));
@@ -1048,26 +1657,26 @@ async function refresh() {{
     tCard.style.display = "none";
   }}
 
-  // 내 자리
+  // 고정 메모
   const ownerCards = (STATE.artifacts || []).filter(a => a.placed_by === "owner");
   document.getElementById("ownerGrid").innerHTML = ownerCards.length
-    ? ownerCards.map(a => `<div class="card owner-pin"><strong>${{escapeHtml(a.title)}}</strong><div class="meta">자리 #${{a.slot_pos}} · placed_by=owner · 핀=${{a.pinned ? "고정" : "일반"}}</div><div class="pre" style="margin-top:6px">${{escapeHtml(a.content || "(내용 없음)")}}</div></div>`).join("")
-    : `<p class="meta">주인이 핀으로 꽂아 둔 카드가 아직 없습니다.</p>`;
+    ? ownerCards.map(a => `<div class="item-row"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${{escapeHtml(a.title)}}</strong><span class="tag ok">고정됨</span></div><div class="surface-box" style="margin-top:8px">${{escapeHtml(a.content || "(내용 없음)")}}</div></div>`).join("")
+    : `<p class="meta">고정해 둔 메모가 아직 없습니다.</p>`;
 
   // 열린 말 버퍼
   const turns = STATE.open_turns || [];
   document.getElementById("turnList").innerHTML = turns.length
-    ? turns.map(t => `<li><b>${{escapeHtml(t.speaker)}}</b>: ${{escapeHtml(t.text)}} ${{t.draft_path ? `<span class="pill">${{escapeHtml(t.draft_path)}} → ${{escapeHtml(t.draft_val)}}</span>` : ""}}</li>`).join("")
-    : `<li class="meta">열린 수다 버퍼가 비어 있습니다.</li>`;
+    ? turns.map(t => `<li><b>${{escapeHtml(t.speaker === "owner" ? "나" : t.speaker)}}</b>: ${{escapeHtml(t.text)}} ${{t.draft_path ? `<span class="tag">${{escapeHtml(t.draft_path)}} → ${{escapeHtml(t.draft_val)}}</span>` : ""}}</li>`).join("")
+    : `<li class="meta">열린 버퍼가 비어 있습니다.</li>`;
 
-  // 작업판
+  // 원문 연결 문서
   const viewBox = document.getElementById("viewArtifactBox");
-  viewBox.textContent = (view ? view.rendered : "(없음)") + (unseen.length ? `\\n\\n⚠ 눈으로 확인할 것 (${{unseen.length}}건): ` + unseen.map(u => `${{u.path}}="${{u.new_val}}"`).join(", ") : "");
+  viewBox.textContent = (view ? view.rendered : "(없음)") + (unseen.length ? `\\n\\n확인 필요 (${{unseen.length}}건): ` + unseen.map(u => `${{u.path}}="${{u.new_val}}"`).join(", ") : "");
 
-  // 사실 목록 & 근거
+  // 확인된 문서 사실
   document.getElementById("factList").innerHTML = (STATE.facts || []).slice(0, 16).map(f =>
-    `<div class="hit" data-fid="${{escapeHtml(f.id)}}"><b>${{escapeHtml(f.key)}}</b> = ${{escapeHtml(f.value || "[암호화]")}} <span class="pill">신뢰 ${{f.grade}}등급</span><div class="meta">자리표: ${{escapeHtml(f.anchor)}} · 확인: ${{escapeHtml(f.checked_at || "-")}}</div></div>`
-  ).join("") || `<p class="meta">등록된 사실이 없습니다.</p>`;
+    `<div class="hit" data-fid="${{escapeHtml(f.id)}}"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b>${{escapeHtml(f.key)}}</b><span class="tag ok">검증됨</span></div><div style="margin-top:2px">${{escapeHtml(f.value || "[암호화]")}}</div><div class="meta" style="margin-top:2px">${{escapeHtml(f.anchor)}}</div></div>`
+  ).join("") || `<p class="meta">등록된 문서 사실이 없습니다.</p>`;
   document.querySelectorAll("#factList .hit").forEach(el => {{
     el.onclick = () => {{
       const f = STATE.facts.find(x => x.id === el.dataset.fid);
@@ -1076,31 +1685,35 @@ async function refresh() {{
         openEvidence({{ blob_id: f.source_blob_id }});
       }} else {{
         document.getElementById("evidenceDetail").textContent =
-          `사실 ID: ${{f.id}}\\n키: ${{f.key}}\\n값: ${{f.value}}\\n신뢰 등급: ${{f.grade}} / 4\\n자리표(anchor): ${{f.anchor}}\\n확인 시각: ${{f.checked_at || "-"}}`;
+          `항목: ${{f.key}}\\n값: ${{f.value}}\\n문서 위치: ${{f.anchor}}\\n확인 시각: ${{f.checked_at || "-"}}`;
       }}
     }};
   }});
 
-  // 결재 대기 카드 (인라인 도장 버튼 + 집행 영수증)
+  // 도장 확인 대기
   const effects = STATE.effects || [];
+  const stateMap = {{ draft: "도장 확인 대기", approved: "승인됨", executed: "전송 완료", cancelled: "취소됨" }};
   document.getElementById("pendingEffects").innerHTML = effects.length
     ? effects.map(e => `
-      <div class="card" style="margin-bottom:10px">
-        <div><b>${{escapeHtml(e.purpose)}}</b> <span class="pill">${{escapeHtml(e.verb)}} (${{escapeHtml(e.cls)}}) · ${{escapeHtml(e.state)}}</span></div>
-        <div class="pre" style="margin-top:6px">${{escapeHtml(e.body)}}</div>
-        <div class="meta">지문: ${{escapeHtml(e.digest.slice(0, 16))}}… ${{e.witness_seq ? `· 독립 증인 영수증 #${{e.witness_seq}}` : ""}}</div>
+      <div class="item-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>${{escapeHtml(e.purpose)}}</b>
+          <span class="tag ${{e.state === "draft" ? "warn" : "ok"}}">${{escapeHtml(stateMap[e.state] || e.state)}}</span>
+        </div>
+        <div class="surface-box" style="margin-top:8px">${{escapeHtml(e.body)}}</div>
+        <div class="meta mono" style="margin-top:6px">검증 지문 ${{escapeHtml(e.digest.slice(0, 16))}}… ${{e.witness_seq ? `· 증인 영수증 #${{e.witness_seq}}` : ""}}</div>
         <div class="row">
-          ${{e.state === "draft" ? `<button class="primary inline-seal-btn" data-eid="${{escapeHtml(e.id)}}">네이티브 도장 찍기 (macOS NSAlert)</button>` : ""}}
-          ${{e.state === "approved" && e.latest_approval_id ? `<button class="primary exec-eff-btn" data-eid="${{escapeHtml(e.id)}}" data-aid="${{escapeHtml(e.latest_approval_id)}}">승인 건 집행 · 증인 영수증 발급</button>` : ""}}
+          ${{e.state === "draft" ? `<button class="primary inline-seal-btn" data-eid="${{escapeHtml(e.id)}}">본체 도장 확인</button>` : ""}}
+          ${{e.state === "approved" && e.latest_approval_id ? `<button class="primary exec-eff-btn" data-eid="${{escapeHtml(e.id)}}" data-aid="${{escapeHtml(e.latest_approval_id)}}">승인 건 실행</button>` : ""}}
         </div>
       </div>`).join("")
-    : `<p class="meta">대기 중인 외부 발송 카드가 없습니다.</p>`;
+    : `<p class="meta">대기 중인 외부 발송이 없습니다.</p>`;
 
   document.querySelectorAll(".inline-seal-btn").forEach(b => {{
     b.onclick = async () => {{
       try {{
         const res = await api("/api/seal", {{ method: "POST", body: {{ effect_id: b.dataset.eid }} }});
-        alert(res.approved ? "네이티브 도장 승인 완료!" : "사용자가 도장 창에서 거절했습니다.");
+        alert(res.approved ? "본체 도장 승인이 완료되었습니다." : "도장 창에서 취소되었습니다.");
         await refresh();
       }} catch (e) {{
         alert("도장 오류: " + e.message);
@@ -1111,32 +1724,32 @@ async function refresh() {{
     b.onclick = async () => {{
       try {{
         const res = await api("/api/effect/execute", {{ method: "POST", body: {{ effect_id: b.dataset.eid, approval_id: b.dataset.aid }} }});
-        alert("집행 완료! 독립 증인 영수증 #" + res.witness_seq);
+        alert("실행 완료 · 독립 증인 영수증 #" + res.witness_seq);
         await refresh();
       }} catch (e) {{
-        alert("집행 차단: " + e.message);
+        alert("실행 차단: " + e.message);
       }}
     }};
   }});
 
-  // 대문 & 감사
+  // 무결성 감사
   const moved = STATE.moved || [];
   document.getElementById("gateAuditBox").textContent =
-    `해시 사슬: ${{chain.ok ? "정상" : "손상"}} (${{chain.count}} 사건)\\n` +
-    `집 세대(epoch): ${{STATE.epoch}}\\n` +
-    `현재 건 승인 후 변동(moved): ${{moved.length}}건` + (moved.length ? "\\n  - " + moved.map(m => m.detail).join("\\n  - ") : "") + "\\n" +
-    `눈으로 안 본 음성 수정(unseen): ${{unseen.length}}건\\n` +
-    `보안 경계: 127.0.0.1 전용 · HttpOnly 쿠키+CSRF · CORS 0개 · 네이티브 도장 강제`;
+    `해시 사슬: ${{chain.ok ? "정상" : "이상 감지"}} (${{chain.count}}건)\\n` +
+    `장부 세대: ${{STATE.epoch}}\\n` +
+    `승인 후 원문 변동: ${{moved.length}}건` + (moved.length ? "\\n  - " + moved.map(m => m.detail).join("\\n  - ") : "") + "\\n" +
+    `미확인 음성 수정: ${{unseen.length}}건\\n` +
+    `실행 경계: 로컬 전용 · 쿠키+CSRF · 본체 네이티브 도장 강제`;
 
   const w = STATE.wake;
   document.getElementById("wakeBox").textContent = w
-    ? `직전 두뇌: ${{w.last_model}}\\n전환 사유: ${{w.handoff_reason || "-" }}\\n가설: ${{w.hypothesis}}\\n검증 근거: ${{(w.verified_fact_ids || []).join(", ") || "없음"}}`
+    ? `직전 두뇌: ${{w.last_model}}\\n전환 사유: ${{w.handoff_reason || "-"}}\\n진행 요약: ${{w.hypothesis}}\\n확인 근거: ${{(w.verified_fact_ids || []).length}}건`
     : "아직 두뇌 인수인계 기록이 없습니다.";
 
   // 출고 목록
   const exps = STATE.exports || [];
   document.getElementById("exportList").innerHTML = exps.length
-    ? exps.slice(0, 8).map(x => `<div class="hit" style="cursor:default"><b>${{escapeHtml(x.format.toUpperCase())}}</b> · ${{escapeHtml(x.path.split("/").pop())}} <span class="meta">(${{x.size}}B)</span> ${{x.cert_id ? `<span class="pill ok">증명서 ${{escapeHtml(x.cert_id.slice(0, 11))}}</span>` : ""}} <button class="reveal-exp-btn" data-path="${{escapeHtml(x.path)}}" style="padding:2px 8px;font-size:12px">Finder에서 열기</button></div>`).join("")
+    ? exps.slice(0, 8).map(x => `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span><b>${{escapeHtml(x.format.toUpperCase())}}</b> ${{escapeHtml(x.path.split("/").pop())}} <span class="meta">(${{x.size}}B)</span> ${{x.cert_id ? `<span class="tag ok">출고 검증 완료</span>` : ""}}</span><button class="reveal-exp-btn" data-path="${{escapeHtml(x.path)}}" style="padding:3px 9px;font-size:12px">열기</button></div>`).join("")
     : `<span class="meta">아직 출고된 문서가 없습니다.</span>`;
   document.querySelectorAll(".reveal-exp-btn").forEach(b => {{
     b.onclick = () => {{
@@ -1151,7 +1764,7 @@ function watchJobSSE(jobId) {{
   if (ACTIVE_SSE) {{ ACTIVE_SSE.close(); ACTIVE_SSE = null; }}
   const box = document.getElementById("liveStreamBox");
   box.style.display = "block";
-  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>실시간 작업 진행 중…</b><button class="warn" id="btnCancelJob" style="padding:3px 9px;font-size:12px">취소</button></div><div id="liveStreamLog" class="meta" style="margin-top:6px">연결 중…</div><div id="liveStreamDelta" class="pre" style="margin-top:6px;display:none"></div>`;
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>실시간 작업 진행 중…</b><button class="warn" id="btnCancelJob" style="padding:3px 9px;font-size:12px">취소</button></div><div id="liveStreamLog" class="meta" style="margin-top:6px">연결 중…</div><div id="liveStreamDelta" class="surface-box" style="margin-top:6px;display:none"></div>`;
   document.getElementById("btnCancelJob").onclick = async () => {{
     await api("/api/jobs/" + encodeURIComponent(jobId) + "/cancel", {{ method: "POST", body: {{}} }});
   }};
@@ -1163,38 +1776,31 @@ function watchJobSSE(jobId) {{
   ["job_started","tool_call","tool_result","assistant_delta","brain_selected","relay_handoff","ask_created","artifact_created","job_completed","job_error","job_cancelled"].forEach(ev => {{
     es.addEventListener(ev, e => {{
       const p = JSON.parse(e.data);
-      if (ev === "job_started") addLog(`▶ 시작 (${{p.mode}}): ${{p.prompt}}`);
-      else if (ev === "tool_call") addLog((p.tool === "sallim_browse" ? "🌐 자율 브라우저 조작: " : "🔎 도구 호출: ") + `${{p.tool || ""}} ${{p.summary || ""}}`);
+      if (ev === "job_started") addLog(`시작 (${{p.mode}}): ${{p.prompt}}`);
+      else if (ev === "tool_call") addLog(`도구 호출: ${{p.tool || ""}} ${{p.summary || ""}}`);
       else if (ev === "tool_result") {{
-        addLog(`✓ 도구 결과: ${{p.tool || ""}} ${{p.summary || ""}}`);
+        addLog(`도구 완료: ${{p.tool || ""}} ${{p.summary || ""}}`);
         if (p.tool === "sallim_browse") refresh();
       }}
       else if (ev === "brain_selected") {{
-        addLog(p.title + (p.where === "device" ? " · 글은 이 맥을 떠나지 않습니다" : ""));
-        if (p.note) addLog(p.note);
-        document.getElementById("brainBadge").textContent = "두뇌: " + p.title + " (연결 센터)";
+        addLog(p.title + (p.where === "device" ? " · 문서는 이 맥을 떠나지 않습니다" : ""));
+        const bb = document.getElementById("brainBadgeVal");
+        if (bb) bb.textContent = p.title;
       }}
       else if (ev === "relay_handoff") {{
-        addLog(`↻ 이어달리기: ${{p.from_model}} → ${{p.to_model}} (${{p.reason || ""}})`);
-        const bb = document.getElementById("brainBadge");
-        bb.className = "pill relay";
-        bb.textContent = `이어달리기: ${{p.from_model}} → ${{p.to_model}}`;
+        addLog(`두뇌 이어달리기: ${{p.from_model}} → ${{p.to_model}}`);
       }} else if (ev === "assistant_delta") {{
         deltaEl.style.display = "block";
         deltaEl.textContent += (p.text || "");
       }} else if (ev === "ask_created") {{
-        addLog(`❓ 질문 도착: ${{p.question}}`);
+        addLog(`확인 질문 도착: ${{p.question}}`);
         refresh();
       }} else if (ev === "job_completed") {{
-        addLog(`✓ 완료 (${{p.model_label || ""}}, ${{p.elapsed_ms || 0}}ms)`);
-        document.getElementById("brainBadge").className = "pill ok";
-        document.getElementById("brainBadge").textContent = "두뇌 완료: " + (p.model_label || "");
+        addLog(`완료 (${{p.model_label || ""}}, ${{p.elapsed_ms || 0}}ms)`);
         es.close(); ACTIVE_SSE = null;
         refresh();
       }} else if (ev === "job_error" || ev === "job_cancelled") {{
-        addLog(`⚠ 종료: ${{p.error || p.reason || ev}}`);
-        document.getElementById("brainBadge").className = "pill warn";
-        document.getElementById("brainBadge").textContent = "작업 중단/오류";
+        addLog(`중단: ${{p.error || p.reason || ev}}`);
         es.close(); ACTIVE_SSE = null;
         refresh();
       }}
@@ -1209,14 +1815,12 @@ async function submitAsk() {{
   const btn = document.getElementById("btnAsk");
   btn.disabled = true;
   try {{
-    document.getElementById("brainBadge").textContent = "두뇌 실행 중 (" + mode + ")…";
     const res = await api("/api/ask", {{ method: "POST", body: {{ matter_id: CURRENT_MATTER, prompt: q, mode }} }});
     document.getElementById("qInput").value = "";
     switchTab("sheet");
     watchJobSSE(res.job_id);
   }} catch (e) {{
-    document.getElementById("brainBadge").className = "pill warn";
-    document.getElementById("brainBadge").textContent = "오류: " + e.message;
+    alert("요청 오류: " + e.message);
   }} finally {{
     btn.disabled = false;
   }}
@@ -1241,7 +1845,7 @@ async function runFind() {{
   const res = await api("/api/find?q=" + encodeURIComponent(q));
   switchTab("oneline");
   document.getElementById("oneLineHits").innerHTML =
-    `<p class="meta">검색어 "${{escapeHtml(q)}}" — ${{res.hits.length}}건 (${{res.elapsed_ms}}ms) · 항목을 클릭하면 근거 원문으로 이동합니다</p>` +
+    `<p class="meta">검색어 “${{escapeHtml(q)}}” · ${{res.hits.length}}건 (${{res.elapsed_ms}}ms)</p>` +
     res.hits.map(h => `<div class="hit search-hit" data-bid="${{h.block_id}}"><b>${{escapeHtml(h.anchor)}}</b> <span class="meta">${{escapeHtml(h.file_path)}}</span><div>${{escapeHtml(h.snippet)}}</div></div>`).join("");
   document.querySelectorAll(".search-hit").forEach(el => {{
     el.onclick = () => openEvidence({{ block_id: el.dataset.bid }});
@@ -1249,10 +1853,10 @@ async function runFind() {{
 }}
 
 async function runIngestPaths(paths) {{
-  document.getElementById("ingestStatus").textContent = "무파괴 색인 진행 중…";
+  document.getElementById("ingestStatus").textContent = "문서 색인 진행 중…";
   try {{
     const res = await api("/api/ingest", {{ method: "POST", body: {{ matter_id: CURRENT_MATTER, paths }} }});
-    document.getElementById("ingestStatus").textContent = `색인 완료: 파일 ${{res.total_files}}건 · 블록 ${{res.total_blocks}}개 · 사실 ${{res.total_facts}}개`;
+    document.getElementById("ingestStatus").textContent = `색인 완료: 파일 ${{res.total_files}}건 · 단락 ${{res.total_blocks}}개 · 사실 ${{res.total_facts}}개`;
     await refresh();
     updateLensIframe();
   }} catch (e) {{
@@ -1284,7 +1888,7 @@ async function openQrModal() {{
   try {{
     const qr = await api("/api/mobile/pair-qr", {{ method: "POST", body: {{ label: "iPhone" }} }});
     document.getElementById("qrSvgWrap").innerHTML = qr.svg || "(SVG 생성 실패)";
-    document.getElementById("qrMeta").textContent = `주소: ${{qr.pair_url}}\\nLAN IP: ${{qr.lan_ip}}:${{qr.port}}\\nBonjour: ${{qr.bonjour_host}}\\n유효시간: ${{qr.expires_in}}초 (1회용)`;
+    document.getElementById("qrMeta").textContent = `주소: ${{qr.pair_url}}\\nLAN: ${{qr.lan_ip}}:${{qr.port}}\\n유효시간: ${{qr.expires_in}}초 (1회용)`;
     const st = await api("/api/mobile/status");
     const devs = st.devices || [];
     document.getElementById("pairedDevicesBox").innerHTML = devs.length
@@ -1295,6 +1899,26 @@ async function openQrModal() {{
     document.getElementById("qrSvgWrap").textContent = "QR 오류: " + e.message;
   }}
 }}
+
+// 음성 메신저 컨트롤 바인딩
+document.querySelectorAll("[data-vmmode]").forEach(btn => {{
+  btn.onclick = async () => {{
+    await api("/api/voice-messenger/mode", {{ method: "POST", body: {{ read_mode: btn.dataset.vmmode }} }});
+    await refresh();
+  }};
+}});
+document.getElementById("btnVmDictate").onclick = async () => {{
+  const inp = document.getElementById("vmDictateInput");
+  const text = inp.value.trim();
+  if (!text) return;
+  try {{
+    await api("/api/voice-messenger/dictate", {{ method: "POST", body: {{ matter_id: CURRENT_MATTER, spoken_text: text, mode: "verbatim" }} }});
+    inp.value = "";
+  }} catch (e) {{
+    alert(e.message);
+  }}
+  await refresh();
+}};
 
 // 이벤트 바인딩
 document.getElementById("btnAsk").onclick = submitAsk;
@@ -1318,7 +1942,7 @@ document.getElementById("matterSelect").onchange = async e => {{
   updateLensIframe();
 }};
 document.getElementById("btnNewMatter").onclick = async () => {{
-  const title = prompt("새 Kordel 건 제목을 입력하세요 (예: 백석고1 중간고사 대비)");
+  const title = prompt("새 작업 제목을 입력하세요 (예: 2분기 경비 정산)");
   if (!title || !title.trim()) return;
   const res = await api("/api/matters", {{ method: "POST", body: {{ title: title.trim() }} }});
   CURRENT_MATTER = res.matter.id;
@@ -1332,7 +1956,7 @@ document.getElementById("btnLockMatter").onclick = async () => {{
   await refresh();
 }};
 document.getElementById("btnHushMatter").onclick = async () => {{
-  if (HUSH && !confirm("비밀 서랍을 풀면 연결한 클라우드 두뇌가 이 건의 글을 읽을 수 있습니다. 풀까요?")) return;
+  if (HUSH && !confirm("비밀 서랍을 풀면 연결한 클라우드 두뇌가 이 작업의 문서를 읽을 수 있습니다. 풀까요?")) return;
   await api("/api/matters/" + encodeURIComponent(CURRENT_MATTER) + "/hush", {{ method: "POST", body: {{ hush: !HUSH }} }});
   await refresh();
 }};
@@ -1343,14 +1967,14 @@ document.getElementById("btnRecipe").onclick = async () => {{
   await api("/api/recipe", {{ method: "POST", body: {{ matter_id: CURRENT_MATTER }} }});
   await refresh();
 }};
-document.getElementById("btnExportPdf").onclick = () => exportDoc("view", null, CURRENT_MATTER + "_안내문", ["pdf"]);
-document.getElementById("btnExportHtml").onclick = () => exportDoc("view", null, CURRENT_MATTER + "_안내문", ["html"]);
-document.getElementById("btnExportXlsx").onclick = () => exportDoc("view", null, CURRENT_MATTER + "_안내문", ["xlsx"]);
-document.getElementById("btnExportHwpx").onclick = () => exportDoc("view", null, CURRENT_MATTER + "_안내문", ["hwpx"]);
-document.getElementById("btnLensTeacher").onclick = () => {{ LENS_MODE = "teacher"; updateLensIframe(); }};
-document.getElementById("btnLensStudent").onclick = () => {{ LENS_MODE = "student"; updateLensIframe(); }};
-document.getElementById("btnExportTeacherLens").onclick = () => exportDoc("lens_teacher", null, CURRENT_MATTER + "_수업판", ["html"]);
-document.getElementById("btnExportStudentLens").onclick = () => exportDoc("lens_student", null, CURRENT_MATTER + "_수업판", ["html"]);
+document.getElementById("btnExportPdf").onclick = () => exportDoc("view", null, CURRENT_MATTER + "_요약", ["pdf"]);
+document.getElementById("btnExportHtml").onclick = () => exportDoc("view", null, CURRENT_MATTER + "_요약", ["html"]);
+document.getElementById("btnExportXlsx").onclick = () => exportDoc("view", null, CURRENT_MATTER + "_요약", ["xlsx"]);
+document.getElementById("btnExportHwpx").onclick = () => exportDoc("view", null, CURRENT_MATTER + "_요약", ["hwpx"]);
+document.getElementById("btnLensTeacher").onclick = () => {{ LENS_MODE = "author"; updateLensIframe(); }};
+document.getElementById("btnLensStudent").onclick = () => {{ LENS_MODE = "reader"; updateLensIframe(); }};
+document.getElementById("btnExportTeacherLens").onclick = () => exportDoc("lens_author", null, CURRENT_MATTER + "_보드", ["html"]);
+document.getElementById("btnExportStudentLens").onclick = () => exportDoc("lens_reader", null, CURRENT_MATTER + "_보드", ["html"]);
 
 document.getElementById("btnAddTurn").onclick = async () => {{
   const text = document.getElementById("voiceDraftInput").value.trim();
@@ -1392,7 +2016,6 @@ document.getElementById("btnRevealEvidence").onclick = () => {{
   }}
 }};
 
-// 파일 드래그앤드롭 색인
 const dz = document.getElementById("dropzone");
 dz.ondragover = e => {{ e.preventDefault(); dz.classList.add("over"); }};
 dz.ondragleave = () => dz.classList.remove("over");
@@ -1412,19 +2035,18 @@ dz.ondrop = async e => {{
   await refresh();
 }};
 
-// 음성 입력 (SallimApp 네이티브 브리지 또는 브라우저 MediaRecorder -> /api/voice/stt)
 let MIC_ACTIVE = false;
 document.getElementById("btnVoice").onclick = async () => {{
   if (hasNativeBridge()) {{
     MIC_ACTIVE = !MIC_ACTIVE;
     postBridge(MIC_ACTIVE ? "micStart" : "micStop");
-    document.getElementById("btnVoice").textContent = MIC_ACTIVE ? "⏹️ 듣기 중단" : "🎙️ 말하기";
-    document.getElementById("voiceStatus").textContent = MIC_ACTIVE ? "🎙️ 온디바이스 한국어 받아쓰기 중…" : "음성 대기";
+    document.getElementById("btnVoice").classList.toggle("active-toggle", MIC_ACTIVE);
+    document.getElementById("voiceStatus").textContent = MIC_ACTIVE ? "온디바이스 음성 받아쓰기 중…" : "음성 대기";
     return;
   }}
   if (MEDIA_REC && MEDIA_REC.state === "recording") {{
     MEDIA_REC.stop();
-    document.getElementById("btnVoice").textContent = "🎙️ 말하기";
+    document.getElementById("btnVoice").classList.remove("active-toggle");
     return;
   }}
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {{
@@ -1436,27 +2058,26 @@ document.getElementById("btnVoice").onclick = async () => {{
       MEDIA_REC.onstop = async () => {{
         stream.getTracks().forEach(t => t.stop());
         const blob = new Blob(REC_CHUNKS, {{ type: MEDIA_REC.mimeType || "audio/webm" }});
-        document.getElementById("voiceStatus").textContent = "온디바이스 한국어 전사 중…";
+        document.getElementById("voiceStatus").textContent = "온디바이스 전사 중…";
         const res = await api("/api/voice/stt", {{ method: "POST", headers: {{ "Content-Type": blob.type || "audio/webm" }}, body: blob }});
-        document.getElementById("voiceStatus").textContent = res.ok ? `전사 완료 (${{res.elapsed_ms || 0}}ms)` : "전사 실패: " + (res.error || "");
+        document.getElementById("voiceStatus").textContent = res.ok ? `전사 완료 (${{res.elapsed_ms || 0}}ms)` : "전사 실패";
         if (res.text) document.getElementById("qInput").value = res.text;
       }};
       MEDIA_REC.start();
-      document.getElementById("btnVoice").textContent = "⏹️ 녹음 끝내기";
-      document.getElementById("voiceStatus").textContent = "🎙️ 녹음 중… (다시 누르면 온디바이스 전사)";
+      document.getElementById("btnVoice").classList.add("active-toggle");
+      document.getElementById("voiceStatus").textContent = "녹음 중…";
       return;
     }} catch (_) {{}}
   }}
   const st = await api("/api/voice/status");
-  document.getElementById("voiceStatus").textContent = "음성: " + (st.mic_auth === "authorized" ? "온디바이스 준비됨" : "Kordel.app 실행 또는 마이크 권한 필요");
+  document.getElementById("voiceStatus").textContent = "음성: " + (st.mic_auth === "authorized" ? "온디바이스 준비됨" : "마이크 권한 필요");
 }};
 
-// 온디바이스 한국어 TTS 읽기/중단 토글
 document.getElementById("btnTts").onclick = async () => {{
   if (TTS_AUDIO) {{
     TTS_AUDIO.pause();
     TTS_AUDIO = null;
-    document.getElementById("btnTts").textContent = "🔊 읽기";
+    document.getElementById("btnTts").classList.remove("active-toggle");
     return;
   }}
   if (hasNativeBridge()) {{
@@ -1464,17 +2085,17 @@ document.getElementById("btnTts").onclick = async () => {{
     postBridge("ttsSpeak", {{ text: txt.slice(0, 400) }});
     return;
   }}
-  const txt = (STATE && STATE.latest_view && STATE.latest_view.rendered) || "Kordel 마루가 준비되었습니다.";
-  document.getElementById("btnTts").textContent = "⏹️ 읽기 중단";
+  const txt = (STATE && STATE.latest_view && STATE.latest_view.rendered) || "Kordel 작업 화면이 준비되었습니다.";
+  document.getElementById("btnTts").classList.add("active-toggle");
   try {{
     const res = await api("/api/voice/tts", {{ method: "POST", body: {{ text: txt.slice(0, 400) }} }});
     const blob = await res.blob();
     TTS_AUDIO = new Audio(URL.createObjectURL(blob));
-    TTS_AUDIO.onended = () => {{ TTS_AUDIO = null; document.getElementById("btnTts").textContent = "🔊 읽기"; }};
+    TTS_AUDIO.onended = () => {{ TTS_AUDIO = null; document.getElementById("btnTts").classList.remove("active-toggle"); }};
     await TTS_AUDIO.play();
   }} catch (e) {{
     TTS_AUDIO = null;
-    document.getElementById("btnTts").textContent = "🔊 읽기";
+    document.getElementById("btnTts").classList.remove("active-toggle");
   }}
 }};
 
@@ -1495,7 +2116,7 @@ refresh().then(updateLensIframe);
 
 
 def seed_maru_demo(ledger: Ledger, matter_id: str = "m:default", *, force: bool = False) -> dict[str, Any]:
-    """빈 장부(또는 force=True)일 때 마루 3배율 즉시 체험용 샘플 데이터를 시드한다."""
+    """빈 장부(또는 force=True)일 때 범용 일상·업무 샘플(리스본 출장 및 분기 정산)을 시드한다."""
     existing_matter = ledger.get_matter(matter_id, include_locked=True)
     if existing_matter is not None and not force:
         with ledger.connect() as conn:
@@ -1507,28 +2128,28 @@ def seed_maru_demo(ledger: Ledger, matter_id: str = "m:default", *, force: bool 
             return {"seeded": False, "matter_id": matter_id, "reason": "already_populated"}
 
     if existing_matter is None or existing_matter.get("title") in ("", "내 살림", matter_id):
-        ledger.create_matter(matter_id, "복자여고2 토요반 (시연 살림)")
+        ledger.create_matter(matter_id, "리스본 출장 및 분기 정산")
 
     chk = now_iso()
     now = now_ts()
 
     demo_docs = [
         (
-            "demo://복자여고2_시간표_정산표.xlsx",
+            "demo://리스본_출장_경비정산.xlsx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             [
-                ("cell", "시간표!A2", "시간표 반이름: 복자여고2 토요반"),
-                ("cell", "시간표!B2", "시간표 수업시각: 토요일 오후 3시"),
-                ("cell", "시간표!C2", "시간표 강의실: 301호"),
-                ("cell", "정산!C2", "정산 수업료: 320,000원 (교재비 포함)"),
+                ("cell", "일정!A2", "출장 제목: 리스본 출장 및 분기 정산"),
+                ("cell", "일정!B2", "출발 일시: 2027년 1월 9일 오전 10시 30분 (KE921)"),
+                ("cell", "일정!C2", "숙소 위치: 바이샤 부티크 호텔 리스본"),
+                ("cell", "정산!C2", "예산 합계: 2,480,000원 (항공·숙박·식비 포함)"),
             ],
         ),
         (
-            "demo://학부모_안내_및_보험약관.md",
+            "demo://리스본_출장_안내_및_여행자보험.md",
             "text/markdown",
             [
-                ("paragraph", "안내문 1문단", "복자여고2 토요반 시간표 안내: 수업은 매주 토요일 오후 3시 301호에서 진행됩니다."),
-                ("paragraph", "안내문 2문단", "학생 안전 단체보험 가입이 완료되었으며, 보험 증권은 학원 게시판에서 확인할 수 있습니다."),
+                ("paragraph", "안내문 1문단", "리스본 출장 항공편은 인천공항 제2터미널에서 오전 10시 30분에 출발하며, 체크인은 바이샤 부티크 호텔에서 진행됩니다."),
+                ("paragraph", "안내문 2문단", "해외 출장 여행자 보험 가입이 완료되었으며, 보험 증권 PDF는 경비 정산 폴더에서 바로 확인할 수 있습니다."),
             ],
         ),
     ]
@@ -1565,33 +2186,33 @@ def seed_maru_demo(ledger: Ledger, matter_id: str = "m:default", *, force: bool 
                 )
             conn.commit()
 
-    xlsx_blob = blob_ids["demo://복자여고2_시간표_정산표.xlsx"]
-    md_blob = blob_ids["demo://학부모_안내_및_보험약관.md"]
-    f_class = ledger.add_fact(
-        matter_id, "반이름", "복자여고2 토요반", grade=3, source_blob_id=xlsx_blob, anchor="시간표!A2", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:class"
+    xlsx_blob = blob_ids["demo://리스본_출장_경비정산.xlsx"]
+    md_blob = blob_ids["demo://리스본_출장_안내_및_여행자보험.md"]
+    f_title = ledger.add_fact(
+        matter_id, "일정제목", "리스본 출장 및 분기 정산", grade=3, source_blob_id=xlsx_blob, anchor="일정!A2", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:title"
     )
     f_time = ledger.add_fact(
-        matter_id, "수업시각", "토요일 오후 3시", grade=3, source_blob_id=xlsx_blob, anchor="시간표!B2", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:time"
+        matter_id, "일정시각", "1월 9일 오전 10:30 (KE921)", grade=3, source_blob_id=xlsx_blob, anchor="일정!B2", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:time"
     )
-    f_room = ledger.add_fact(
-        matter_id, "강의실", "301호", grade=3, source_blob_id=xlsx_blob, anchor="시간표!C2", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:room"
+    f_place = ledger.add_fact(
+        matter_id, "장소", "바이샤 부티크 호텔 리스본", grade=3, source_blob_id=xlsx_blob, anchor="일정!C2", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:place"
     )
-    f_fee = ledger.add_fact(
-        matter_id, "수업료", "320,000원", grade=3, source_blob_id=xlsx_blob, anchor="정산!C2", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:fee"
+    f_budget = ledger.add_fact(
+        matter_id, "예산", "2,480,000원", grade=3, source_blob_id=xlsx_blob, anchor="정산!C2", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:budget"
     )
     ledger.add_fact(
-        matter_id, "보험안내", "학생 안전 단체보험 가입 완료", grade=3, source_blob_id=md_blob, anchor="안내문 2문단", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:ins"
+        matter_id, "보험안내", "해외 출장 여행자 보험 가입 완료", grade=3, source_blob_id=md_blob, anchor="안내문 2문단", checked_at=chk, actor="maker", fact_id=f"fact:demo:{matter_id}:ins"
     )
 
     ledger.upsert_artifact(
         f"art:owner:{matter_id}",
         matter_id,
-        "주인의 고정 시간표 카드",
+        "출장 체크리스트",
         kind="card",
         placed_by="owner",
         slot_pos=0,
         pinned=True,
-        content="복자여고2 토요반 · 매주 토요일 오후 3시 · 301호\n※ 주인이 직접 꽂아 둔 자리(placed_by='owner')로 AI가 이동·개명할 수 없습니다.",
+        content="리스본 항공권(KE921) · 바이샤 부티크 호텔 · 법인카드 영수증 정리\n직접 고정해 둔 메모는 AI가 임의로 수정하거나 옮길 수 없습니다.",
         checked_at=chk,
         actor="owner",
     )
@@ -1601,22 +2222,22 @@ def seed_maru_demo(ledger: Ledger, matter_id: str = "m:default", *, force: bool 
     with ledger.connect() as conn:
         has_eff = conn.execute("SELECT 1 FROM effect WHERE matter_id = ? LIMIT 1", (matter_id,)).fetchone()
     if has_eff is None:
-        ledger.add_contact("p:demo_parent", "김하나", "문자", "010-0000-1234", status="verified", integ=3, alias="복자여고2 학부모")
-        env_id = ledger.create_envelope(matter_id, ["sms.send"], ["p:demo_parent"], ["수업시각", "강의실", "수업료"])
+        ledger.add_contact("p:demo_colleague", "박지훈", "메신저", "010-0000-1234", status="verified", integ=3, alias="프로덕트 팀")
+        env_id = ledger.create_envelope(matter_id, ["sms.send"], ["p:demo_colleague"], ["일정시각", "장소", "예산"])
         ledger.propose_effect(
             matter_id=matter_id,
-            contact_id="p:demo_parent",
+            contact_id="p:demo_colleague",
             envelope_id=env_id,
             verb="sms.send",
             cls="R2",
             occ="2027-01-09",
-            purpose="토요반 수업 안내",
+            purpose="리스본 출장 일정 및 정산 공유",
             body=recipe_res["rendered"],
-            fact_refs=[f_class, f_time, f_room, f_fee],
+            fact_refs=[f_title, f_time, f_place, f_budget],
             carried=[
-                {"ref": "수업시각", "kind": "시각", "integ": 3, "value": "토요일 오후 3시"},
-                {"ref": "강의실", "kind": "장소", "integ": 3, "value": "301호"},
-                {"ref": "수업료", "kind": "금액", "integ": 3, "value": "320,000원"},
+                {"ref": "일정시각", "kind": "시각", "integ": 3, "value": "1월 9일 오전 10:30 (KE921)"},
+                {"ref": "장소", "kind": "장소", "integ": 3, "value": "바이샤 부티크 호텔 리스본"},
+                {"ref": "예산", "kind": "금액", "integ": 3, "value": "2,480,000원"},
             ],
             actor="steward",
         )
@@ -1638,12 +2259,17 @@ class MaruServer:
         center: BrainCenter | None = None,
         voice_channel: Any = None,
         workshop: KordelCodingWorkshop | None = None,
+        voice_messenger: KordelVoiceMessengerRelay | None = None,
     ) -> None:
         self.ledger = ledger
         self.matter_id = matter_id
         self.center = center or BrainCenter()
         self.voice_channel = voice_channel
         self._workshop = workshop
+        self.voice_messenger = voice_messenger or KordelVoiceMessengerRelay(
+            self.ledger.db_path.parent / "phase5_voice_messenger",
+            ledger=self.ledger,
+        )
         self.session_token = secrets.token_urlsafe(32)
         self.csrf_token = secrets.token_urlsafe(24)
         self.port = port
@@ -1657,6 +2283,7 @@ class MaruServer:
             bind_host=mobile_bind_host,
             port=mobile_port,
             voice_channel=voice_channel,
+            voice_messenger=self.voice_messenger,
         )
         self._recent_exports: list[dict[str, Any]] = []
         self._lock = threading.Lock()
@@ -1778,10 +2405,12 @@ class MaruServer:
 
                 # 최초 GET /?token=... 진입 시 HttpOnly 쿠키 세팅 후 303 / 리다이렉트로 주소창에서 토큰 제거!
                 if path == "/" and "token" in qs and auth == "query":
+                    tab_q = (qs.get("tab") or [""])[0]
+                    loc = f"/#{tab_q}" if tab_q in ("sheet", "board", "oneline") else "/"
                     self._send_headers(
                         HTTPStatus.SEE_OTHER,
                         "text/plain; charset=utf-8",
-                        extra={**cookie_hdr, "Location": "/"},
+                        extra={**cookie_hdr, "Location": loc},
                         content_length=0,
                     )
                     return
@@ -1891,9 +2520,9 @@ class MaruServer:
                 if path == "/lens":
                     mid = (qs.get("matter_id") or [server_ref.matter_id])[0]
                     art_id = (qs.get("artifact_id") or [None])[0]
-                    mode = (qs.get("mode") or ["teacher"])[0]
+                    mode = (qs.get("mode") or ["author"])[0]
                     spec = _build_dynamic_lens_spec(server_ref.ledger, mid, art_id)
-                    if mode == "student":
+                    if mode in ("student", "reader"):
                         spec = make_student_spec(spec)
                     lens_doc = render_lens_html(spec).encode("utf-8")
                     self.send_response(HTTPStatus.OK)
@@ -2004,6 +2633,7 @@ class MaruServer:
                             "exports": exports_copy,
                             "browse_reports": ledger.list_browse_reports(mid, limit=10, shot_url_prefix="/api/browser-shot"),
                             "web_facts": ledger.list_web_facts(mid),
+                            "voice_messenger": server_ref.voice_messenger.status(),
                             "mobile": {
                                 "running": server_ref.mobile.is_running,
                                 "devices": server_ref.mobile.list_devices(),
@@ -2011,6 +2641,10 @@ class MaruServer:
                             },
                         },
                     )
+                    return
+
+                if path == "/api/voice-messenger/status":
+                    self._send_json(HTTPStatus.OK, server_ref.voice_messenger.status())
                     return
 
                 if path == "/api/jobs":
@@ -2124,6 +2758,68 @@ class MaruServer:
                             "seal_requests": server_ref.mobile.list_seal_requests(),
                         },
                     )
+                    return
+
+                if path == "/api/voice-messenger/mode":
+                    try:
+                        res = server_ref.voice_messenger.set_mode(
+                            read_mode=body.get("read_mode"),
+                            dnd=body.get("dnd"),
+                            allowed_rooms=body.get("allowed_rooms"),
+                            muted_rooms=body.get("muted_rooms"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path == "/api/voice-messenger/incoming":
+                    try:
+                        res = server_ref.voice_messenger.ingest_incoming(
+                            channel=str(body.get("channel") or "kakao_companion"),
+                            room_id=str(body.get("room_id") or ""),
+                            sender=str(body.get("sender") or ""),
+                            text=str(body.get("text") or ""),
+                            reply_to=body.get("reply_to"),
+                            member_count=int(body.get("member_count", 2)),
+                            is_broadcast=bool(body.get("is_broadcast", False)),
+                            verified_room=bool(body.get("verified_room", True)),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path == "/api/voice-messenger/dictate":
+                    try:
+                        res = server_ref.voice_messenger.prepare_reply(
+                            spoken_text=str(body.get("spoken_text") or body.get("text") or ""),
+                            matter_id=mid,
+                            mode=str(body.get("mode") or "verbatim"),
+                            channel=body.get("channel"),
+                            room_id=body.get("room_id"),
+                            recipient=body.get("recipient"),
+                            reply_to=body.get("reply_to"),
+                            member_count=body.get("member_count"),
+                            is_broadcast=body.get("is_broadcast"),
+                            verified_room=body.get("verified_room"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path == "/api/voice-messenger/confirm":
+                    try:
+                        res = server_ref.voice_messenger.confirm_reply(
+                            challenge_id=str(body.get("challenge_id") or ""),
+                            spoken_answer=body.get("spoken_answer"),
+                            audio_path=body.get("audio_path"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        status_code = HTTPStatus.CONFLICT if exc.code == "VOICE_CONFIRM_REPLAYED" else HTTPStatus.BAD_REQUEST
+                        self._send_json(status_code, exc.to_dict())
                     return
 
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "not_found"})
@@ -2321,7 +3017,7 @@ class MaruServer:
                 if path == "/api/knot":
                     occ = body.get("occ", "2027-01-09")
                     res = ledger.commit_knot(mid, seen_on_screen=bool(body.get("seen_on_screen", False)))
-                    # 매듭 커밋 직후 pin 대상 필드(강의실/수업시각/수업료) 동기화 & 오늘 카드 즉시 재렌더링!
+                    # 매듭 커밋 직후 pin 대상 필드 동기화 & 오늘 카드 즉시 재렌더링
                     if res.get("net_op_ids"):
                         with ledger.connect() as conn:
                             qmarks = ",".join("?" for _ in res["net_op_ids"])
@@ -2329,7 +3025,7 @@ class MaruServer:
                                 f"SELECT path, new_val FROM op WHERE id IN ({qmarks})", tuple(res["net_op_ids"])
                             ).fetchall()
                         for o in ops:
-                            if o["path"] in ("반이름", "수업시각", "강의실", "수업료"):
+                            if o["path"] in PINNABLE_RECIPE_PATHS:
                                 ledger.add_pin(mid, occ, o["path"], o["new_val"])
                     recipe_res = None
                     try:
@@ -2453,7 +3149,7 @@ class MaruServer:
                     out_dir = Path(body["out_dir"]).expanduser() if body.get("out_dir") else (Path.home() / "Documents" / "살림_출고")
                     blocks = body.get("blocks")
 
-                    if target_type in ("lens_teacher", "lens_student"):
+                    if target_type in ("lens_teacher", "lens_student", "lens_author", "lens_reader"):
                         exp_res = _export_fallback(
                             ledger,
                             matter_id=mid,
@@ -2619,6 +3315,68 @@ class MaruServer:
                 if path == "/api/mobile/revoke-all":
                     stop_l = bool(body.get("stop_listener", False))
                     self._send_json(HTTPStatus.OK, server_ref.mobile.revoke_all(stop_listener=stop_l))
+                    return
+
+                if path == "/api/voice-messenger/mode":
+                    try:
+                        res = server_ref.voice_messenger.set_mode(
+                            read_mode=body.get("read_mode"),
+                            dnd=body.get("dnd"),
+                            allowed_rooms=body.get("allowed_rooms"),
+                            muted_rooms=body.get("muted_rooms"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path == "/api/voice-messenger/incoming":
+                    try:
+                        res = server_ref.voice_messenger.ingest_incoming(
+                            channel=str(body.get("channel") or "kakao_companion"),
+                            room_id=str(body.get("room_id") or ""),
+                            sender=str(body.get("sender") or ""),
+                            text=str(body.get("text") or ""),
+                            reply_to=body.get("reply_to"),
+                            member_count=int(body.get("member_count", 2)),
+                            is_broadcast=bool(body.get("is_broadcast", False)),
+                            verified_room=bool(body.get("verified_room", True)),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path == "/api/voice-messenger/dictate":
+                    try:
+                        res = server_ref.voice_messenger.prepare_reply(
+                            spoken_text=str(body.get("spoken_text") or body.get("text") or ""),
+                            matter_id=mid,
+                            mode=str(body.get("mode") or "verbatim"),
+                            channel=body.get("channel"),
+                            room_id=body.get("room_id"),
+                            recipient=body.get("recipient"),
+                            reply_to=body.get("reply_to"),
+                            member_count=body.get("member_count"),
+                            is_broadcast=body.get("is_broadcast"),
+                            verified_room=body.get("verified_room"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path == "/api/voice-messenger/confirm":
+                    try:
+                        res = server_ref.voice_messenger.confirm_reply(
+                            challenge_id=str(body.get("challenge_id") or ""),
+                            spoken_answer=body.get("spoken_answer"),
+                            audio_path=body.get("audio_path"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        status_code = HTTPStatus.CONFLICT if exc.code == "VOICE_CONFIRM_REPLAYED" else HTTPStatus.BAD_REQUEST
+                        self._send_json(status_code, exc.to_dict())
                     return
 
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "not_found"})

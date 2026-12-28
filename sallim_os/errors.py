@@ -370,6 +370,13 @@ def _merge_phase3_error_catalogs() -> None:
             ERROR_CATALOG.setdefault(code, (summary, "게스트 런타임 브리지 정책 및 상태를 확인하세요.", ["kordel_vm_bridge", "sallim_finish"], retry))
     except Exception:
         pass
+    try:
+        from .voice_messenger import VOICE_MESSENGER_ERROR_CATALOG
+
+        for code, entry in VOICE_MESSENGER_ERROR_CATALOG.items():
+            ERROR_CATALOG.setdefault(code, entry)
+    except Exception:
+        pass
 
 
 _merge_phase3_error_catalogs()

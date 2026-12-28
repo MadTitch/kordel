@@ -36,8 +36,9 @@ from .errors import DomainRefusal
 from .jobs import BrainJobManager, parse_natural_voice_edit
 from .ledger import Ledger, now_ts
 from .native import native_qr_svg, native_stt, native_tts
-from .recipe import run_schedule_tuition_recipe
+from .recipe import PINNABLE_RECIPE_PATHS, run_schedule_tuition_recipe
 from .search import search_blocks
+from .voice_messenger import KordelVoiceMessengerRelay, VoiceMessengerRefusal
 
 PAIRED_DEVICE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS paired_device (
@@ -152,103 +153,298 @@ def _render_mobile_pwa_html(csrf_secret: str, device_id: str, matter_id: str) ->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F5F5F3">
 <link rel="manifest" href="/m/manifest.webmanifest">
 <title>Kordel Companion · 한 장</title>
 <style>
 :root{{
-  --bg:#f4f2ec;--paper:#fffefb;--ink:#211f1b;--sub:#686359;--line:#ddd6c8;
-  --accent:#1b684b;--accent-ink:#fff;--warn:#a83b1d;--yellow:#fff4cc;--soft:#ece7dc;
+  --bg-canvas:#F5F5F3;
+  --bg-sheet:#FFFFFF;
+  --bg-subtle:#EFEEEA;
+  --ink-primary:#18181B;
+  --ink-secondary:#57534E;
+  --border-hairline:#E5E4DF;
+  --accent-action:#1D4ED8;
+  --accent-action-hover:#1E40AF;
+  --accent-safe:#15803D;
+  --accent-safe-bg:#F0FDF4;
+  --accent-warn:#B91C1C;
+  --accent-warn-bg:#FEF2F2;
+  --accent-amber-bg:#FFFBEB;
+  --font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+  --radius-md:12px;
+  --radius-sm:8px;
 }}
 *{{box-sizing:border-box;-webkit-tap-highlight-color:transparent}}
-html,body{{margin:0;padding:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}}
-.topbar{{position:sticky;top:0;z-index:20;height:52px;padding:0 12px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}}
-.topbar select{{max-width:190px;font:inherit;font-weight:700;padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}}
-.dot{{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1b684b;margin-right:4px}}
-.dot.off{{background:#a83b1d}}
-.top-right{{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}}
-.pill{{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:12px}}
-.pill.ok{{background:#e4f3ec;color:#14563d;border-color:#b8decb}}
-.pill.warn{{background:#fceae4;color:var(--warn);border-color:#edc2b4}}
-main{{max-width:460px;margin:0 auto;padding:12px 12px 136px}}
-.card{{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:11px}}
-.card h2{{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:6px}}
-.meta{{font-size:12px;color:var(--sub)}}
-.pre{{white-space:pre-wrap;background:var(--bg);padding:9px 11px;border-radius:10px;border:1px solid var(--line);font-size:13px}}
-.warn-box{{border-left:4px dashed var(--warn);background:var(--yellow);padding:9px 11px;border-radius:10px;margin-top:8px;font-size:13px}}
-.ask-card{{border:2px solid var(--accent);background:#f3fbf7}}
-.btn{{font:inherit;font-size:13px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}}
-.btn.primary{{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}}
-.btn.warn{{background:#fdf1ec;color:var(--warn);border-color:#e8bfb2;font-weight:600}}
+html,body{{
+  margin:0;
+  padding:0;
+  overflow-x:clip;
+  background:var(--bg-canvas);
+  color:var(--ink-primary);
+  font:15px/1.55 var(--font-sans);
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+}}
+.topbar{{
+  position:sticky;
+  top:0;
+  z-index:20;
+  min-height:54px;
+  padding:8px 14px;
+  background:var(--bg-sheet);
+  border-bottom:1px solid var(--border-hairline);
+}}
+.topbar-inner{{
+  max-width:460px;
+  margin:0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}}
+.topbar select{{
+  max-width:210px;
+  min-width:0;
+  font:inherit;
+  font-size:14px;
+  font-weight:600;
+  padding:6px 10px;
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-sm);
+  background:var(--bg-canvas);
+  color:var(--ink-primary);
+}}
+.top-right{{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-secondary)}}
+.tag{{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 8px;
+  border-radius:999px;
+  background:var(--bg-subtle);
+  color:var(--ink-secondary);
+  font-size:12px;
+  font-weight:500;
+}}
+.tag.ok{{background:var(--accent-safe-bg);color:var(--accent-safe)}}
+.tag.warn{{background:var(--accent-warn-bg);color:var(--accent-warn)}}
+main{{max-width:460px;margin:0 auto;padding:12px 14px 142px}}
+.sheet-group{{
+  background:var(--bg-sheet);
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-md);
+  overflow:hidden;
+  margin-bottom:12px;
+}}
+.sheet-section{{padding:14px 15px}}
+.sheet-section+.sheet-section{{border-top:1px solid var(--border-hairline)}}
+.sec-head{{
+  margin:0 0 8px;
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:-0.01em;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  text-wrap:balance;
+}}
+.meta{{font-size:12px;color:var(--ink-secondary)}}
+.body-text{{
+  white-space:pre-wrap;
+  background:var(--bg-canvas);
+  padding:10px 12px;
+  border-radius:var(--radius-sm);
+  font-size:13px;
+  line-height:1.58;
+}}
+.warn-box{{
+  background:var(--accent-amber-bg);
+  border:1px solid #FDE68A;
+  padding:10px 12px;
+  border-radius:var(--radius-sm);
+  margin-top:10px;
+  font-size:13px;
+}}
+.ask-section{{
+  background:var(--bg-sheet);
+  border:1px solid var(--accent-action);
+  border-radius:var(--radius-md);
+  padding:14px 15px;
+  margin-bottom:12px;
+}}
+.btn{{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  font:inherit;
+  font-size:13px;
+  font-weight:500;
+  padding:7px 11px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--border-hairline);
+  background:var(--bg-sheet);
+  color:var(--ink-primary);
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:background-color .14s ease,border-color .14s ease,color .14s ease;
+}}
+.btn:hover:not(:disabled){{background:var(--bg-subtle)}}
+.btn.primary{{background:var(--accent-action);color:var(--bg-sheet);border-color:var(--accent-action);font-weight:600}}
+.btn.primary:hover:not(:disabled){{background:var(--accent-action-hover);border-color:var(--accent-action-hover)}}
+.btn.ink{{background:var(--ink-primary);color:var(--bg-sheet);border-color:var(--ink-primary);font-weight:600}}
+.btn.warn{{background:var(--accent-warn-bg);color:var(--accent-warn);border-color:#FECACA;font-weight:600}}
+.btn:focus-visible,input:focus-visible,select:focus-visible{{outline:2px solid var(--accent-action);outline-offset:2px}}
 .row{{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}}
-.chip{{display:inline-block;padding:2px 8px;border-radius:999px;background:#e8f2ee;color:#14563d;font-size:12px;border:1px solid #b8decb;cursor:pointer;margin:2px}}
+.chip{{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--accent-safe-bg);
+  color:var(--accent-safe);
+  font-size:12px;
+  cursor:pointer;
+  margin:2px;
+}}
 .table-wrap{{overflow-x:auto}}
 table{{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}}
-th,td{{border:1px solid var(--line);padding:6px;text-align:left}}
-th{{background:var(--soft)}}
-.job-strip{{background:#eef6f2;border:1px solid #b8decb;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px}}
-.job-log{{font-size:12px;color:var(--sub);margin-top:4px;max-height:90px;overflow:auto}}
-.dock{{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);padding:8px 10px calc(10px + env(safe-area-inset-bottom))}}
-.dock-inner{{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:6px}}
+th,td{{border-bottom:1px solid var(--border-hairline);padding:7px 6px;text-align:left}}
+th{{color:var(--ink-secondary);font-weight:600}}
+.item-row{{padding:10px 0}}
+.item-row+.item-row{{border-top:1px solid var(--border-hairline)}}
+.job-strip{{
+  background:var(--accent-safe-bg);
+  border:1px solid #BBF7D0;
+  border-radius:var(--radius-md);
+  padding:11px 13px;
+  margin-bottom:12px;
+  font-size:13px;
+}}
+.job-log{{font-size:12px;color:var(--ink-secondary);margin-top:4px;max-height:90px;overflow:auto}}
+.dock{{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:30;
+  background:var(--bg-sheet);
+  border-top:1px solid var(--border-hairline);
+  padding:9px 12px calc(10px + env(safe-area-inset-bottom));
+}}
+.dock-inner{{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:7px}}
 .dock-row{{display:flex;gap:6px;align-items:center}}
-.dock input[type="text"]{{flex:1;padding:9px 11px;border:1px solid var(--line);border-radius:12px;font:inherit;background:var(--bg)}}
-.sheet-backdrop{{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:50;display:none;align-items:flex-end;justify-content:center}}
+.dock input[type="text"]{{
+  flex:1;
+  min-width:0;
+  padding:9px 12px;
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-sm);
+  font:inherit;
+  font-size:14px;
+  background:var(--bg-canvas);
+  color:var(--ink-primary);
+}}
+.sheet-backdrop{{
+  position:fixed;
+  inset:0;
+  background:rgba(24,24,27,.42);
+  z-index:50;
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+}}
 .sheet-backdrop.open{{display:flex}}
-.sheet{{width:100%;max-width:460px;max-height:72vh;overflow:auto;background:var(--paper);border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}}
+.sheet{{
+  width:100%;
+  max-width:460px;
+  max-height:74vh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:var(--bg-sheet);
+  border-radius:16px 16px 0 0;
+  padding:16px 16px calc(18px + env(safe-area-inset-bottom));
+}}
+@media(prefers-reduced-motion:reduce){{
+  *{{transition:none!important;animation:none!important}}
+}}
 </style>
 </head>
 <body>
 <header class="topbar">
-  <select id="matterSelect" aria-label="건 선택"></select>
-  <div class="top-right">
-    <span id="connPill" class="pill ok"><span class="dot" id="connDot"></span>연결됨</span>
-    <button class="btn" id="btnAutoTts" style="padding:4px 8px;font-size:12px">🔊 읽기 꺼짐</button>
+  <div class="topbar-inner">
+    <select id="matterSelect" aria-label="작업 선택"></select>
+    <div class="top-right">
+      <span id="connPill" class="tag ok" aria-live="polite">연결됨</span>
+      <button class="btn" id="btnAutoTts" aria-label="음성 읽기 전환" style="padding:5px 9px;font-size:12px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <span id="autoTtsLabel">읽기 끔</span>
+      </button>
+    </div>
   </div>
 </header>
 
 <main>
-  <div id="offlineBanner" class="warn-box" style="display:none">오프라인 상태입니다. 수정한 내용은 대기열에 보관되며 재연결 시 자동 병합됩니다.</div>
-  <div id="jobStrip" class="job-strip" style="display:none"></div>
+  <div id="offlineBanner" class="warn-box" style="display:none;margin-bottom:12px">오프라인 상태입니다. 수정한 내용은 대기열에 보관되며 재연결 시 자동 병합됩니다.</div>
+  <div id="jobStrip" class="job-strip" style="display:none" aria-live="polite"></div>
   <div id="asksBox"></div>
 
-  <section class="card">
-    <h2>오늘 카드 <button class="btn" id="btnRefresh" style="padding:4px 8px;font-size:12px">새로고침</button></h2>
-    <div id="todayBox" class="pre">불러오는 중…</div>
-    <div id="unseenBox"></div>
-  </section>
+  <div class="sheet-group">
+    <section class="sheet-section">
+      <h2 class="sec-head">오늘 요약 <button class="btn" id="btnRefresh" style="padding:4px 9px;font-size:12px">새로고침</button></h2>
+      <div id="todayBox" class="body-text">불러오는 중…</div>
+      <div id="unseenBox"></div>
+    </section>
 
-  <section class="card" id="browseCard" style="display:none">
-    <h2>🌐 브라우저 증거 보고 <span class="meta">grade=1 참고</span></h2>
-    <div id="browseBox"></div>
-  </section>
+    <section class="sheet-section" id="voiceMessengerSection">
+      <h2 class="sec-head">백그라운드 음성 메신저 <span class="tag" id="vmModeBadge">발신자 안내</span></h2>
+      <div id="vmSummaryBox" class="meta">화면을 보지 않고 카톡·슬랙·텔레그램 메시지를 음성으로 듣고 말한 그대로 답장합니다.</div>
+    </section>
+  </div>
 
-  <section class="card" id="tablesCard" style="display:none">
-    <h2>정리 표 · 산출물</h2>
-    <div id="tablesBox"></div>
-  </section>
+  <div class="sheet-group" id="browseCard" style="display:none">
+    <section class="sheet-section">
+      <h2 class="sec-head">웹 조회 보고 <span class="meta">웹 조회 참고</span></h2>
+      <div id="browseBox"></div>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>대화 기록</h2>
-    <div id="chatBox"><span class="meta">아직 대화가 없습니다. 아래에서 말하거나 한 줄 입력해 보세요.</span></div>
-  </section>
+  <div class="sheet-group" id="tablesCard" style="display:none">
+    <section class="sheet-section">
+      <h2 class="sec-head">정리 표 · 산출물</h2>
+      <div id="tablesBox"></div>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>결재 대기 카드 <span class="meta">읽기 · 맥으로 도장 요청 전용</span></h2>
-    <div id="effectsBox"><span class="meta">대기 중인 외부 발송 카드가 없습니다.</span></div>
-  </section>
+  <div class="sheet-group">
+    <section class="sheet-section">
+      <h2 class="sec-head">대화 기록</h2>
+      <div id="chatBox"><span class="meta">아직 대화가 없습니다. 아래 입력창에서 말하거나 한 줄 입력해 보세요.</span></div>
+    </section>
+
+    <section class="sheet-section">
+      <h2 class="sec-head">도장 확인 대기 <span class="meta">맥 본체 전용 승인</span></h2>
+      <div id="effectsBox"><span class="meta">대기 중인 외부 발송이 없습니다.</span></div>
+    </section>
+  </div>
 </main>
 
 <div class="dock">
   <div class="dock-inner">
     <div class="dock-row">
-      <button class="btn" id="btnMic" title="음성 입력">🎙️</button>
+      <button class="btn" id="btnMic" aria-label="음성 입력" title="음성 입력">
+        <svg id="micIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+      </button>
       <input id="audioFileInput" type="file" accept="audio/*" style="display:none">
-      <input id="promptInput" type="text" placeholder="말하거나 한 줄 입력… (예: 숙제 1번만 풀어 오라고 고쳐 줘)">
+      <input id="promptInput" type="text" autocomplete="off" aria-label="명령 또는 메모 입력" placeholder="말하거나 한 줄 입력… (예: 출장 메모를 오후 2시 출발로 바꿔 줘)">
       <button class="btn primary" id="btnSend">전송</button>
     </div>
     <div class="dock-row" style="justify-content:space-between">
       <div style="display:flex;gap:6px">
         <button class="btn" id="btnVoiceEdit">말 버퍼 담기</button>
-        <button class="btn primary" id="btnKnot">됐어 ✓</button>
+        <button class="btn ink" id="btnKnot">반영하기</button>
       </div>
       <span class="meta" id="turnBadge">버퍼 0건</span>
     </div>
@@ -257,21 +453,21 @@ th{{background:var(--soft)}}
 
 <div class="sheet-backdrop" id="sourceSheet">
   <div class="sheet">
-    <h2 style="margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between">
+    <h2 class="sec-head">
       <span>출처 원문 확인</span>
       <button class="btn" id="btnCloseSheet" style="padding:4px 10px">닫기</button>
     </h2>
-    <div id="sourceSheetBody" class="pre"></div>
+    <div id="sourceSheetBody" class="body-text"></div>
   </div>
 </div>
 
 <div class="sheet-backdrop" id="shotLightbox">
   <div class="sheet" style="max-width:96vw">
-    <h2 style="margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between">
+    <h2 class="sec-head">
       <span id="shotLightboxTitle">증거 스크린샷</span>
       <button class="btn" id="btnCloseShotLightbox" style="padding:4px 10px">닫기</button>
     </h2>
-    <img id="shotLightboxImg" src="" alt="증거 스크린샷 확대" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line)">
+    <img id="shotLightboxImg" src="" alt="증거 스크린샷 확대" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--border-hairline)">
   </div>
 </div>
 
@@ -301,8 +497,8 @@ async function mApi(path, opts = {{}}) {{
   }}
   const res = await fetch(path, Object.assign({{ credentials: "same-origin" }}, opts, {{ headers }}));
   if (res.status === 401) {{
-    document.getElementById("connPill").className = "pill warn";
-    document.getElementById("connPill").textContent = "연결 끊김 (재스캔 필요)";
+    document.getElementById("connPill").className = "tag warn";
+    document.getElementById("connPill").textContent = "연결 끊김";
     throw new Error("인증이 만료되었거나 맥에서 연결이 해지되었습니다.");
   }}
   const ct = res.headers.get("Content-Type") || "";
@@ -354,7 +550,7 @@ async function openSource(params) {{
   const data = await mApi("/m/api/open?" + qs);
   const b = data.block || (data.blocks && data.blocks[0]);
   document.getElementById("sourceSheetBody").textContent = b
-    ? `파일: ${{b.path || "-"}}\n자리표: ${{b.anchor || "-"}}\nSHA-256: ${{b.sha256 || "-"}}\n\n${{b.text || ""}}`
+    ? `파일: ${{b.path || "-"}}\\n위치: ${{b.anchor || "-"}}\\nSHA-256: ${{b.sha256 || "-"}}\\n\\n${{b.text || ""}}`
     : JSON.stringify(data, null, 2);
   document.getElementById("sourceSheet").classList.add("open");
 }}
@@ -375,8 +571,8 @@ async function refresh() {{
   try {{
     STATE = await mApi("/m/api/state?matter_id=" + encodeURIComponent(CURRENT_MATTER));
     document.getElementById("offlineBanner").style.display = "none";
-    document.getElementById("connPill").className = "pill ok";
-    document.getElementById("connPill").innerHTML = `<span class="dot"></span>사슬 ${{STATE.chain.ok ? "정상" : "이상"}}`;
+    document.getElementById("connPill").className = "tag ok";
+    document.getElementById("connPill").textContent = STATE.chain.ok ? "장부 정상" : "장부 확인 필요";
   }} catch (e) {{
     if (!navigator.onLine) document.getElementById("offlineBanner").style.display = "block";
     return;
@@ -388,11 +584,11 @@ async function refresh() {{
   CURRENT_MATTER = STATE.matter_id;
 
   const view = STATE.latest_view;
-  document.getElementById("todayBox").textContent = view ? view.rendered : "아직 생성된 오늘 카드가 없습니다.";
+  document.getElementById("todayBox").textContent = view ? view.rendered : "아직 생성된 오늘 요약이 없습니다.";
 
   const unseen = STATE.unseen_ops || [];
   document.getElementById("unseenBox").innerHTML = unseen.length
-    ? `<div class="warn-box">⚠ 말로 고친 줄 ${{unseen.length}}건 · 눈으로 확인 필요<div class="row"><button class="btn primary" id="btnConfirmSeen">눈으로 확인 완료</button></div></div>`
+    ? `<div class="warn-box">말로 수정한 항목 ${{unseen.length}}건의 확인이 필요합니다.<div class="row"><button class="btn primary" id="btnConfirmSeen">확인 완료</button></div></div>`
     : "";
   const seenBtn = document.getElementById("btnConfirmSeen");
   if (seenBtn) seenBtn.onclick = async () => {{
@@ -400,12 +596,24 @@ async function refresh() {{
     await refresh();
   }};
 
+  // voice messenger summary
+  const vm = STATE.voice_messenger;
+  if (vm && vm.policy) {{
+    const modeMap = {{ off: "꺼짐", announce_sender: "발신자 안내", read_aloud: "바로 읽기" }};
+    document.getElementById("vmModeBadge").textContent = modeMap[vm.policy.read_mode] || vm.policy.read_mode;
+    const msgs = vm.recent_messages || [];
+    const last = msgs[msgs.length - 1];
+    document.getElementById("vmSummaryBox").innerHTML = last
+      ? `<div style="font-size:13px;color:var(--ink-primary)"><b>${{esc(last.sender)}}</b> <span class="meta">(${{esc(last.channel)}})</span></div><div class="meta" style="margin-top:2px">${{esc(last.text)}}</div>`
+      : `화면을 보지 않고 카톡·슬랙·텔레그램 메시지를 음성으로 듣고 말한 그대로 답장합니다.`;
+  }}
+
   // asks
   const asks = STATE.asks || [];
   document.getElementById("asksBox").innerHTML = asks.map(a => `
-    <div class="card ask-card">
-      <h2>❓ 집사의 물음 <span class="meta">${{esc(a.about)}}</span></h2>
-      <div>${{esc(a.question)}}</div>
+    <div class="ask-section">
+      <h2 class="sec-head"><span>확인 요청</span><span class="meta">${{esc(a.about)}}</span></h2>
+      <div style="font-size:14px">${{esc(a.question)}}</div>
       <div class="row">
         ${{(a.options || []).map(opt => `<button class="btn primary ask-opt" data-ask="${{esc(a.id)}}" data-val="${{esc(opt)}}">${{esc(opt)}}</button>`).join("")}}
       </div>
@@ -427,11 +635,14 @@ async function refresh() {{
   if (bReps.length) {{
     bCard.style.display = "block";
     document.getElementById("browseBox").innerHTML = bReps.slice(0, 5).map(r => `
-      <div style="border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:8px">
-        <div><b>${{esc(r.title || r.goal || "웹 보고")}}</b> <span class="pill">grade=1 참고</span></div>
-        <div class="meta" style="word-break:break-all">${{esc(r.final_url || r.start_url)}} · ${{esc(r.status)}}</div>
-        ${{r.summary_text ? `<div class="pre" style="margin-top:4px">${{esc(r.summary_text.slice(0, 220))}}</div>` : ""}}
-        ${{r.screenshot_url ? `<img class="m-bshot-thumb" src="${{esc(r.screenshot_url)}}" data-shot-src="${{esc(r.screenshot_url)}}" data-shot-title="${{esc(r.title || r.final_url || '증거 스크린샷')}}" alt="증거 스크린샷" style="width:100%;max-height:180px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line);margin-top:6px;cursor:pointer">` : ""}}
+      <div class="item-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b>${{esc(r.title || r.goal || "웹 조회 결과")}}</b>
+          <span class="tag">웹 조회 참고</span>
+        </div>
+        <div class="meta" style="word-break:break-all;margin-top:2px">${{esc(r.final_url || r.start_url)}}</div>
+        ${{r.summary_text ? `<div class="body-text" style="margin-top:6px">${{esc(r.summary_text.slice(0, 220))}}</div>` : ""}}
+        ${{r.screenshot_url ? `<img class="m-bshot-thumb" src="${{esc(r.screenshot_url)}}" data-shot-src="${{esc(r.screenshot_url)}}" data-shot-title="${{esc(r.title || r.final_url || '증거 스크린샷')}}" alt="웹 조회 증거 스크린샷" style="width:100%;max-height:180px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--border-hairline);margin-top:6px;cursor:pointer">` : ""}}
       </div>`).join("");
     document.querySelectorAll(".m-bshot-thumb").forEach(img => {{
       img.onclick = () => openShotLightbox(img.dataset.shotSrc || img.src, img.dataset.shotTitle || "증거 스크린샷");
@@ -450,9 +661,9 @@ async function refresh() {{
         const spec = JSON.parse(t.content || "{{}}");
         const cols = spec.columns || [];
         const rows = spec.rows || [];
-        return `<div style="margin-bottom:10px"><b>${{esc(t.title)}}</b><div class="table-wrap"><table><thead><tr>${{cols.map(c => `<th>${{esc(c)}}</th>`).join("")}}<th>출처</th></tr></thead><tbody>${{rows.map(r => `<tr>${{(r.cells || []).map(c => `<td>${{esc(c)}}</td>`).join("")}}<td>${{r.source_blob_id ? `<span class="chip src-chip" data-blob="${{esc(r.source_blob_id)}}">${{esc(r.anchor || "원문")}}</span>` : "-"}}</td></tr>`).join("")}}</tbody></table></div></div>`;
+        return `<div class="item-row"><b>${{esc(t.title)}}</b><div class="table-wrap"><table><thead><tr>${{cols.map(c => `<th>${{esc(c)}}</th>`).join("")}}<th>출처</th></tr></thead><tbody>${{rows.map(r => `<tr>${{(r.cells || []).map(c => `<td>${{esc(c)}}</td>`).join("")}}<td>${{r.source_blob_id ? `<span class="chip src-chip" data-blob="${{esc(r.source_blob_id)}}">${{esc(r.anchor || "원문")}}</span>` : "-"}}</td></tr>`).join("")}}</tbody></table></div></div>`;
       }} catch (_) {{
-        return `<div><b>${{esc(t.title)}}</b><div class="pre">${{esc(t.content)}}</div></div>`;
+        return `<div class="item-row"><b>${{esc(t.title)}}</b><div class="body-text">${{esc(t.content)}}</div></div>`;
       }}
     }}).join("");
     document.querySelectorAll(".src-chip").forEach(ch => {{
@@ -465,27 +676,31 @@ async function refresh() {{
   // chat jobs
   const jobs = STATE.jobs || [];
   document.getElementById("chatBox").innerHTML = jobs.length
-    ? jobs.slice(0, 6).map(j => `<div style="margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:8px"><div class="meta">나: ${{esc(j.prompt)}} · ${{esc(j.status)}} (${{esc(j.model_label || j.mode)}})</div><div class="pre" style="margin-top:4px">${{esc(j.output_text || j.error || "진행 중…")}}</div></div>`).join("")
+    ? jobs.slice(0, 6).map(j => `<div class="item-row"><div class="meta"><b>요청</b> ${{esc(j.prompt)}}</div><div class="body-text" style="margin-top:6px">${{esc(j.output_text || j.error || "진행 중…")}}</div></div>`).join("")
     : `<span class="meta">아직 대화가 없습니다.</span>`;
 
   // effects (strictly read + request_seal + cancel only!)
   const effects = STATE.effects || [];
+  const stateMap = {{ draft: "도장 확인 대기", approved: "승인됨", executed: "전송 완료", cancelled: "취소됨" }};
   document.getElementById("effectsBox").innerHTML = effects.length
     ? effects.map(e => `
-      <div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px">
-        <div><b>${{esc(e.purpose)}}</b> <span class="pill">${{esc(e.state)}}</span></div>
-        <div class="pre" style="margin-top:6px">${{esc(e.body)}}</div>
+      <div class="item-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b>${{esc(e.purpose)}}</b>
+          <span class="tag">${{esc(stateMap[e.state] || e.state)}}</span>
+        </div>
+        <div class="body-text" style="margin-top:6px">${{esc(e.body)}}</div>
         ${{e.state === "draft" ? `<div class="row">
           <button class="btn primary req-seal" data-eid="${{esc(e.id)}}">맥으로 도장 요청 보내기</button>
-          <button class="btn warn cancel-eff" data-eid="${{esc(e.id)}}">보류/취소</button>
+          <button class="btn warn cancel-eff" data-eid="${{esc(e.id)}}">취소</button>
         </div>` : ""}}
       </div>`).join("")
-    : `<span class="meta">대기 중인 외부 발송 카드가 없습니다.</span>`;
+    : `<span class="meta">대기 중인 외부 발송이 없습니다.</span>`;
 
   document.querySelectorAll(".req-seal").forEach(b => {{
     b.onclick = async () => {{
       await mApi("/m/api/effect/request_seal", {{ method: "POST", body: {{ effect_id: b.dataset.eid, matter_id: CURRENT_MATTER }} }});
-      alert("맥 Kordel.app으로 도장 결재 요청을 보냈습니다. 맥에서 확인 후 도장을 찍어 주세요.");
+      alert("맥 Kordel.app으로 도장 확인 요청을 보냈습니다. 맥에서 확인 후 도장을 승인해 주세요.");
       await refresh();
     }};
   }});
@@ -504,7 +719,7 @@ function watchJob(jobId) {{
   ACTIVE_JOB_ID = jobId;
   const strip = document.getElementById("jobStrip");
   strip.style.display = "block";
-  strip.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>집사가 작업 중…</b><button class="btn warn" id="btnCancelJob" style="padding:3px 8px;font-size:12px">취소</button></div><div class="job-log" id="jobLog">연결 중…</div>`;
+  strip.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>작업 진행 중…</b><button class="btn warn" id="btnCancelJob" style="padding:3px 8px;font-size:12px">취소</button></div><div class="job-log" id="jobLog">연결 중…</div>`;
   document.getElementById("btnCancelJob").onclick = async () => {{
     await mApi("/m/api/jobs/" + encodeURIComponent(jobId) + "/cancel", {{ method: "POST", body: {{}} }});
   }};
@@ -515,15 +730,15 @@ function watchJob(jobId) {{
   ["job_started","tool_call","tool_result","relay_handoff","ask_created","artifact_created","job_completed","job_error","job_cancelled"].forEach(ev => {{
     es.addEventListener(ev, e => {{
       const p = JSON.parse(e.data);
-      if (ev === "tool_call") append("• 도구: " + (p.tool || "") + " " + (p.summary || ""));
-      else if (ev === "relay_handoff") append("↻ 이어달리기: " + p.from_model + " → " + p.to_model);
+      if (ev === "tool_call") append("도구 실행: " + (p.tool || "") + " " + (p.summary || ""));
+      else if (ev === "relay_handoff") append("두뇌 전환: " + p.from_model + " → " + p.to_model);
       else if (ev === "job_completed") {{
-        append("✓ 완료 (" + (p.model_label || "") + ")");
+        append("완료 (" + (p.model_label || "") + ")");
         es.close(); ACTIVE_SSE = null;
         if (AUTO_TTS && p.output_text) speakText(p.output_text);
         refresh();
       }} else if (ev === "job_error" || ev === "job_cancelled") {{
-        append("⚠ " + (p.error || p.reason || ev));
+        append("중단: " + (p.error || p.reason || ev));
         es.close(); ACTIVE_SSE = null;
         refresh();
       }}
@@ -533,9 +748,9 @@ function watchJob(jobId) {{
 
 document.getElementById("matterSelect").onchange = e => {{ CURRENT_MATTER = e.target.value; refresh(); }};
 document.getElementById("btnRefresh").onclick = refresh;
-document.getElementById("btnAutoTts").onclick = e => {{
+document.getElementById("btnAutoTts").onclick = () => {{
   AUTO_TTS = !AUTO_TTS;
-  e.target.textContent = AUTO_TTS ? "🔊 읽기 켜짐" : "🔊 읽기 꺼짐";
+  document.getElementById("autoTtsLabel").textContent = AUTO_TTS ? "읽기 켬" : "읽기 끔";
 }};
 
 async function submitPrompt() {{
@@ -570,12 +785,10 @@ document.getElementById("btnKnot").onclick = async () => {{
   await refresh();
 }};
 
-// 2-tier iOS voice input: MediaRecorder on HTTPS, file audio / keyboard dictation fallback on LAN HTTP
 document.getElementById("btnMic").onclick = async () => {{
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {{
     if (MEDIA_REC && MEDIA_REC.state === "recording") {{
       MEDIA_REC.stop();
-      document.getElementById("btnMic").textContent = "🎙️";
       return;
     }}
     try {{
@@ -590,7 +803,6 @@ document.getElementById("btnMic").onclick = async () => {{
         if (res.text) document.getElementById("promptInput").value = res.text;
       }};
       MEDIA_REC.start();
-      document.getElementById("btnMic").textContent = "⏹️";
       return;
     }} catch (_) {{}}
   }}
@@ -628,6 +840,7 @@ class MobileCompanionServer:
         advertise_host: str | None = None,
         on_seal_request: Callable[[dict[str, Any]], None] | None = None,
         voice_channel: Any = None,
+        voice_messenger: KordelVoiceMessengerRelay | None = None,
     ) -> None:
         self.ledger = ledger
         self.jobs = jobs
@@ -637,6 +850,7 @@ class MobileCompanionServer:
         self.advertise_host = advertise_host or (detect_lan_ip() if bind_host == "0.0.0.0" else bind_host)
         self.on_seal_request = on_seal_request
         self.voice_channel = voice_channel
+        self.voice_messenger = voice_messenger
 
         self._lock = threading.Lock()
         self._pending_codes: dict[str, dict[str, Any]] = {}
@@ -1015,8 +1229,16 @@ class MobileCompanionServer:
                             "browse_reports": ledger.list_browse_reports(mid, limit=8, shot_url_prefix="/m/api/browser-shot"),
                             "web_facts": ledger.list_web_facts(mid),
                             "seal_requests": srv.list_seal_requests()[-10:],
+                            "voice_messenger": srv.voice_messenger.status() if srv.voice_messenger is not None else None,
                         },
                     )
+                    return
+
+                if path in ("/m/api/voice-messenger/status", "/api/voice-messenger/status"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.OK, {"ok": True, "enabled": False})
+                        return
+                    self._send_json(HTTPStatus.OK, srv.voice_messenger.status())
                     return
 
                 if path.startswith("/m/api/browser-shot/"):
@@ -1146,6 +1368,80 @@ class MobileCompanionServer:
                         finally:
                             vc.unsubscribe_sse(q_sub)
                     self.close_connection = True
+                    return
+
+                if path in ("/m/api/voice-messenger/mode", "/api/voice-messenger/mode"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": "voice_messenger_unavailable"})
+                        return
+                    try:
+                        res = srv.voice_messenger.set_mode(
+                            read_mode=body.get("read_mode"),
+                            dnd=body.get("dnd"),
+                            allowed_rooms=body.get("allowed_rooms"),
+                            muted_rooms=body.get("muted_rooms"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path in ("/m/api/voice-messenger/incoming", "/api/voice-messenger/incoming"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": "voice_messenger_unavailable"})
+                        return
+                    try:
+                        res = srv.voice_messenger.ingest_incoming(
+                            channel=str(body.get("channel") or "kakao_companion"),
+                            room_id=str(body.get("room_id") or ""),
+                            sender=str(body.get("sender") or ""),
+                            text=str(body.get("text") or ""),
+                            reply_to=body.get("reply_to"),
+                            member_count=int(body.get("member_count", 2)),
+                            is_broadcast=bool(body.get("is_broadcast", False)),
+                            verified_room=bool(body.get("verified_room", True)),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path in ("/m/api/voice-messenger/dictate", "/api/voice-messenger/dictate"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": "voice_messenger_unavailable"})
+                        return
+                    try:
+                        res = srv.voice_messenger.prepare_reply(
+                            spoken_text=str(body.get("spoken_text") or body.get("text") or ""),
+                            matter_id=mid,
+                            mode=str(body.get("mode") or "verbatim"),
+                            channel=body.get("channel"),
+                            room_id=body.get("room_id"),
+                            recipient=body.get("recipient"),
+                            reply_to=body.get("reply_to"),
+                            member_count=body.get("member_count"),
+                            is_broadcast=body.get("is_broadcast"),
+                            verified_room=body.get("verified_room"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path in ("/m/api/voice-messenger/confirm", "/api/voice-messenger/confirm"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": "voice_messenger_unavailable"})
+                        return
+                    try:
+                        res = srv.voice_messenger.confirm_reply(
+                            challenge_id=str(body.get("challenge_id") or ""),
+                            spoken_answer=body.get("spoken_answer"),
+                            audio_path=body.get("audio_path"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        status_code = HTTPStatus.CONFLICT if exc.code == "VOICE_CONFIRM_REPLAYED" else HTTPStatus.BAD_REQUEST
+                        self._send_json(status_code, exc.to_dict())
                     return
 
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "not_found"})
@@ -1326,7 +1622,7 @@ class MobileCompanionServer:
                                 f"SELECT path, new_val FROM op WHERE id IN ({qmarks})", tuple(res["net_op_ids"])
                             ).fetchall()
                         for o in ops:
-                            if o["path"] in ("반이름", "수업시각", "강의실", "수업료"):
+                            if o["path"] in PINNABLE_RECIPE_PATHS:
                                 srv.ledger.add_pin(mid, occ, o["path"], o["new_val"])
                     recipe_res = None
                     try:
@@ -1482,6 +1778,80 @@ class MobileCompanionServer:
                         self._send_json(HTTPStatus.OK, res)
                     except Exception as exc:
                         self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "code": getattr(exc, "code", "VOICE_CALL_ERROR")})
+                    return
+
+                if path in ("/m/api/voice-messenger/mode", "/api/voice-messenger/mode"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": "voice_messenger_unavailable"})
+                        return
+                    try:
+                        res = srv.voice_messenger.set_mode(
+                            read_mode=body.get("read_mode"),
+                            dnd=body.get("dnd"),
+                            allowed_rooms=body.get("allowed_rooms"),
+                            muted_rooms=body.get("muted_rooms"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path in ("/m/api/voice-messenger/incoming", "/api/voice-messenger/incoming"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": "voice_messenger_unavailable"})
+                        return
+                    try:
+                        res = srv.voice_messenger.ingest_incoming(
+                            channel=str(body.get("channel") or "kakao_companion"),
+                            room_id=str(body.get("room_id") or ""),
+                            sender=str(body.get("sender") or ""),
+                            text=str(body.get("text") or ""),
+                            reply_to=body.get("reply_to"),
+                            member_count=int(body.get("member_count", 2)),
+                            is_broadcast=bool(body.get("is_broadcast", False)),
+                            verified_room=bool(body.get("verified_room", True)),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path in ("/m/api/voice-messenger/dictate", "/api/voice-messenger/dictate"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": "voice_messenger_unavailable"})
+                        return
+                    try:
+                        res = srv.voice_messenger.prepare_reply(
+                            spoken_text=str(body.get("spoken_text") or body.get("text") or ""),
+                            matter_id=mid,
+                            mode=str(body.get("mode") or "verbatim"),
+                            channel=body.get("channel"),
+                            room_id=body.get("room_id"),
+                            recipient=body.get("recipient"),
+                            reply_to=body.get("reply_to"),
+                            member_count=body.get("member_count"),
+                            is_broadcast=body.get("is_broadcast"),
+                            verified_room=body.get("verified_room"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, exc.to_dict())
+                    return
+
+                if path in ("/m/api/voice-messenger/confirm", "/api/voice-messenger/confirm"):
+                    if srv.voice_messenger is None:
+                        self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": "voice_messenger_unavailable"})
+                        return
+                    try:
+                        res = srv.voice_messenger.confirm_reply(
+                            challenge_id=str(body.get("challenge_id") or ""),
+                            spoken_answer=body.get("spoken_answer"),
+                            audio_path=body.get("audio_path"),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                    except VoiceMessengerRefusal as exc:
+                        status_code = HTTPStatus.CONFLICT if exc.code == "VOICE_CONFIRM_REPLAYED" else HTTPStatus.BAD_REQUEST
+                        self._send_json(status_code, exc.to_dict())
                     return
 
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "not_found"})

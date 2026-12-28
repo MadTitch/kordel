@@ -242,7 +242,7 @@ def run_suite_9() -> dict:
                     "matter_id": "m:default",
                     "artifact_id": "art:notice:m:default",
                     "path": "안내문구",
-                    "base_val": "교재와 필기구를 챙겨 등원해 주세요.",
+                    "base_val": "출발 전 탑승권과 영수증 폴더를 확인해 주세요.",
                     "new_val": "모바일 오프라인 수정: 워크북 지참",
                     "voice": "live",
                 }

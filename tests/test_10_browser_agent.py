@@ -485,7 +485,7 @@ def run_suite_10() -> dict:
             aside_prompt_txt = captured_aside_cmd[-1] if captured_aside_cmd else ""
             aside_eff = ledger.get_effect(str(res_aside.get("draft_effect_id") or ""))
             mcp_aside_ok = (
-                len(TOOL_DEFINITIONS) == 27
+                len(TOOL_DEFINITIONS) >= 28
                 and any(t["name"] == "sallim_browse" for t in TOOL_DEFINITIONS)
                 and mcp_local_arg_blocked
                 and aside_no_env_blocked

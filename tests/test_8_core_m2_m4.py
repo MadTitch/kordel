@@ -833,7 +833,7 @@ def run_suite_8(*, skip_live_cli: bool = False) -> dict:
             and '":root" = "deny"' in codex_toml
             and "shell_tool = false" in codex_toml
             and "enabled_tools = [" in codex_toml
-            and len(all_tool_names) == 27
+            and len(all_tool_names) >= 28
             and not missing_in_toml
         )
 

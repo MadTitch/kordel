@@ -5,63 +5,136 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>두뇌 연결 센터 · Kordel</title>
 <style>
-:root{--bg:#f4f2ec;--paper:#fffefb;--ink:#211f1b;--sub:#686359;--line:#ddd6c8;--accent:#1b684b;--warn:#a83b1d;--soft:#ece7dc}
+:root{
+  --bg-canvas:#F5F5F3;
+  --bg-sheet:#FFFFFF;
+  --bg-subtle:#EFEEEA;
+  --ink-primary:#18181B;
+  --ink-secondary:#57534E;
+  --border-hairline:#E5E4DF;
+  --accent-action:#1D4ED8;
+  --accent-action-hover:#1E40AF;
+  --accent-safe:#15803D;
+  --accent-safe-bg:#F0FDF4;
+  --accent-danger:#B91C1C;
+  --font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+  --radius-md:10px;
+  --radius-sm:8px;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}
-main{max-width:720px;margin:0 auto;padding:40px 24px 64px}
-a.back{color:var(--sub);text-decoration:none;font-size:14px}
-a.back:hover{color:var(--ink)}
-h1{font-size:28px;line-height:1.3;letter-spacing:-.5px;margin:14px 0 8px}
-.lead{font-size:17px;margin:0;color:var(--ink)}
-.lead b{font-weight:700}
-.lead .home{display:block;color:var(--sub);font-size:15px;margin-top:4px}
+html,body{
+  margin:0;
+  overflow-x:clip;
+  background:var(--bg-canvas);
+  color:var(--ink-primary);
+  font:15px/1.6 var(--font-sans);
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+}
+main{max-width:740px;margin:0 auto;padding:40px 24px 72px}
+a.back{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  color:var(--ink-secondary);
+  text-decoration:none;
+  font-size:14px;
+  padding:4px 0;
+  transition:color .14s ease;
+}
+a.back:hover{color:var(--ink-primary)}
+h1{
+  font-size:26px;
+  font-weight:700;
+  line-height:1.28;
+  letter-spacing:-0.025em;
+  margin:14px 0 8px;
+  text-wrap:balance;
+}
+.lead{font-size:16px;margin:0;color:var(--ink-primary)}
+.lead b{font-weight:600}
+.lead .home{display:block;color:var(--ink-secondary);font-size:14px;margin-top:4px}
 .start{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
-section{margin-top:36px}
-section>header{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
-h2{font-size:17px;margin:0;letter-spacing:-.2px}
-section>header p{margin:0;color:var(--sub);font-size:14px}
-.rows{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row{display:grid;grid-template-columns:24px 1fr auto;gap:4px 12px;padding:14px 16px;align-items:start}
-.row+.row{border-top:1px solid var(--line)}
-.row input[type=radio]{width:18px;height:18px;margin:3px 0 0;accent-color:var(--accent)}
-.row .name{font-weight:600}
-.row .cost{color:var(--sub);font-size:13px;font-weight:400;margin-left:8px;white-space:nowrap}
-.row .why{color:var(--sub);font-size:14px;margin:1px 0 0}
-.row.off .name{color:var(--sub)}
+section{margin-top:34px}
+section>header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+h2{font-size:16px;font-weight:600;margin:0;letter-spacing:-0.015em;text-wrap:balance}
+section>header p{margin:0;color:var(--ink-secondary);font-size:13px}
+.rows{background:var(--bg-sheet);border:1px solid var(--border-hairline);border-radius:var(--radius-md);overflow:hidden}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;padding:14px 16px;align-items:start}
+.row+.row{border-top:1px solid var(--border-hairline)}
+.row input[type=radio]{width:17px;height:17px;margin:3px 0 0;accent-color:var(--ink-primary);cursor:pointer}
+.row .name{font-weight:600;font-size:14px;display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
+.row .cost{color:var(--ink-secondary);font-size:12px;font-weight:400;white-space:nowrap}
+.row .badge-rec{
+  color:var(--accent-safe);
+  background:var(--accent-safe-bg);
+  font-size:11px;
+  font-weight:600;
+  padding:1px 7px;
+  border-radius:999px;
+}
+.row .why{color:var(--ink-secondary);font-size:13px;margin:3px 0 0;line-height:1.5}
+.row.off .name{color:var(--ink-secondary)}
+.row .icon-cell{display:flex;align-items:center;justify-content:center;padding-top:3px;color:var(--ink-secondary)}
 .side{display:flex;align-items:center;min-height:26px}
-.extra{grid-column:2/-1;font-size:14px}
-button{font:inherit;font-size:14px;padding:6px 13px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap}
-button:hover{background:var(--soft)}
-button.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-button.main:hover{background:#15553d}
-button.big{font-size:16px;padding:10px 20px;border-radius:11px}
-button.text{border:0;background:none;color:var(--sub);padding:6px 4px}
-button.text:hover{color:var(--ink);text-decoration:underline}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-label.check{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
-label.check input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--accent);flex:none}
-.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:8px 0 4px}
-.bar i{display:block;height:100%;background:var(--accent);width:0}
-.said{color:var(--sub)}
-.said.bad{color:var(--warn)}
-.only{margin-top:36px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
-.only small{display:block;color:var(--sub);font-size:14px}
-#oops{color:var(--sub);margin:14px 0 0;font-size:14px}
-#oops.bad{color:var(--warn)}
+.extra{grid-column:2/-1;font-size:13px;margin-top:4px}
+button{
+  font:inherit;
+  font-size:13px;
+  font-weight:500;
+  padding:6px 13px;
+  border:1px solid var(--border-hairline);
+  border-radius:var(--radius-sm);
+  background:var(--bg-sheet);
+  color:var(--ink-primary);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background-color .14s ease,border-color .14s ease,color .14s ease;
+}
+button:hover:not(:disabled){background:var(--bg-subtle)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.main{background:var(--accent-action);border-color:var(--accent-action);color:var(--bg-sheet);font-weight:600}
+button.main:hover:not(:disabled){background:var(--accent-action-hover);border-color:var(--accent-action-hover)}
+button.big{font-size:15px;padding:10px 18px;border-radius:var(--radius-md)}
+button.text{border:0;background:none;color:var(--ink-secondary);padding:6px 4px}
+button.text:hover:not(:disabled){color:var(--ink-primary);background:none;text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent-action);outline-offset:2px}
+label.check{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+label.check input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--ink-primary);flex:none}
+.bar{height:5px;background:var(--bg-subtle);border-radius:3px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent-action);width:0}
+.said{color:var(--ink-secondary)}
+.said.bad{color:var(--accent-danger)}
+.only{margin-top:32px;padding:16px 18px;border:1px solid var(--border-hairline);border-radius:var(--radius-md);background:var(--bg-sheet)}
+.only small{display:block;color:var(--ink-secondary);font-size:13px;margin-top:3px}
+#oops{color:var(--ink-secondary);margin:14px 0 0;font-size:14px}
+#oops.bad{color:var(--accent-danger)}
 #oops:empty{display:none}
-@media(max-width:560px){main{padding:24px 16px 48px}.row{grid-template-columns:24px 1fr}.side{grid-column:2}h1{font-size:24px}}
+@media(max-width:560px){
+  main{padding:24px 16px 48px}
+  .row{grid-template-columns:22px minmax(0,1fr)}
+  .side{grid-column:2;margin-top:6px}
+  h1{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
 <main>
-  <a class="back" id="back" href="/" hidden>‹ 돌아가기</a>
+  <a class="back" id="back" href="/" hidden>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    <span>작업 화면으로 돌아가기</span>
+  </a>
   <h1 id="title">두뇌 연결 센터</h1>
-  <p class="lead" id="lead" aria-live="polite">쓸 수 있는 두뇌를 찾고 있습니다.</p>
+  <p class="lead" id="lead" aria-live="polite">쓸 수 있는 두뇌를 찾고 있습니다…</p>
   <div class="start" id="start" hidden></div>
   <p id="oops" role="alert"></p>
   <form id="groups" onsubmit="return false"></form>
   <div class="only">
-    <label class="check"><input type="checkbox" id="only"><span>모든 건을 이 맥에서만 처리하기<small>연결한 계정과 구독이 있어도 글을 이 맥 밖으로 보내지 않습니다. 비밀 서랍은 이 설정과 상관없이 늘 이 맥에서만 처리합니다.</small></span></label>
+    <label class="check"><input type="checkbox" id="only"><span>모든 작업을 이 맥에서만 처리하기<small>연결한 계정과 구독이 있어도 문서를 이 맥 밖으로 보내지 않습니다. 비밀 서랍은 이 설정과 관계없이 늘 이 맥에서만 처리합니다.</small></span></label>
   </div>
 </main>
 <script>
@@ -70,6 +143,28 @@ const CSRF = "__CSRF__";
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 let timer = 0, view = null;
+
+function makeSvgIcon(kind) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(ns, "path");
+  if (kind === "full") {
+    p.setAttribute("d", "M12 2L4 7v10l8 5 8-5V7l-8-5z");
+  } else {
+    p.setAttribute("d", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z");
+  }
+  svg.appendChild(p);
+  return svg;
+}
 
 const say = (text, bad) => { $("oops").textContent = text; $("oops").className = bad ? "bad" : ""; };
 
@@ -128,16 +223,15 @@ function row(card) {
   return r;
 }
 
-// 앞말의 받침에 맞춰 이/가를 고른다
 const iga = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? "이" : "가") : "이(가)"; };
 
 function localCatalogSection() {
   const list = view.local_catalog || [];
   if (!list.length) return null;
   const sys = view.system || {};
-  const sub = `기기 사양: 메모리 ${sys.ram_gb ?? "?"}GB · 남은 저장공간 ${sys.free_disk_gb ?? "?"}GB · 지금 받지 않고 나중에 설치해도 됩니다`;
+  const sub = `메모리 ${sys.ram_gb ?? "?"}GB · 남은 저장공간 ${sys.free_disk_gb ?? "?"}GB · 나중에 설치해도 됩니다`;
   const rows = list.map(m => {
-    const badge = m.recommended ? el("span", { className: "cost", textContent: "★ 이 맥 추천" }) : null;
+    const badge = m.recommended ? el("span", { className: "badge-rec", textContent: "이 맥 추천" }) : null;
     const meta = el("span", { className: "cost", textContent: `${m.size_gb}GB · ${m.license} · 권장 RAM ${m.min_ram_gb}GB+` });
     const whyText = m.installed ? "이미 설치됨 · 인터넷 없이 바로 사용 가능" : (m.disk_warning ? `${m.note} — ${m.disk_warning}` : m.note);
     const whyEl = el("p", { className: "why" + (m.disk_warning ? " said bad" : ""), textContent: whyText });
@@ -145,7 +239,7 @@ function localCatalogSection() {
       ? el("button", { type: "button", className: "text", textContent: "모델 지우기", onclick: () => call("remove", { model: m.key }) })
       : el("button", { type: "button", className: m.recommended && m.disk_ok ? "main" : "", disabled: !m.disk_ok, textContent: m.disk_ok ? `설치 (${m.size_gb}GB)` : "공간 부족", onclick: () => call("prepare", { model: m.key }) });
     return el("div", { className: "row" + (m.disk_ok || m.installed ? "" : " off") },
-      el("span", { textContent: m.full_tools ? "⚡" : "○" }),
+      el("span", { className: "icon-cell" }, makeSvgIcon(m.full_tools ? "full" : "lite")),
       el("div", {}, el("div", { className: "name" }, m.title, badge, meta), whyEl),
       el("div", { className: "side" }, btn));
   });
@@ -154,18 +248,16 @@ function localCatalogSection() {
 
 function welcome() {
   const cards = Object.fromEntries(view.groups.flatMap(g => g.cards).map(c => [c.id, c]));
-  const go = el("button", { type: "button", className: "main big", textContent: "지금 받지 않고 바로 시작 (맥 내장 AI / 구독·계정 연결)", onclick: async () => { await call("default", { id: "auto" }); location.href = "/"; } });
+  const go = el("button", { type: "button", className: "main big", textContent: "지금 받지 않고 바로 시작 (맥 내장 AI / 구독 연결)", onclick: async () => { await call("default", { id: "auto" }); location.href = "/"; } });
   const box = $("start");
   box.replaceChildren();
   const apple = cards.apple, local = cards.local;
-  // 아직 확인하는 중에 '골라 주세요'를 내놓으면 읽는 사이에 바뀐다
   if (!apple.ready && !local.ready && ["apple", "local"].some(k => view.waiting.includes(k))) { $("title").textContent = "두뇌 연결 센터"; box.hidden = true; return; }
   if (apple.ready || local.ready) {
     $("title").textContent = "설치할 것이 없습니다";
     box.append(go);
   } else {
     $("title").textContent = "두뇌를 하나 골라 주세요";
-    // 위쪽 단추는 카드와 떨어져 있어서 무엇을 여는지까지 적는다
     const add = (c, first, what) => { const b = actionButton(c); if (b) { b.className = first ? "main big" : "big"; b.textContent = what + " " + c.action.label; box.append(b); } };
     add(apple, true, apple.action?.url?.includes("Software-Update") ? "macOS" : "Apple Intelligence"); add(local, !apple.action, "로컬 모델");
     go.className = "text big"; go.textContent = "모델 없이 시작하기"; box.append(go);
@@ -175,13 +267,13 @@ function welcome() {
 
 function draw() {
   const now = view.now, busy = document.activeElement?.id;
-  if (view.waiting.length && !now.open) $("lead").textContent = "쓸 수 있는 두뇌를 찾고 있습니다.";
+  if (view.waiting.length && !now.open) $("lead").textContent = "쓸 수 있는 두뇌를 찾고 있습니다…";
   else {
     const who = now.open ? ["지금 물으면 ", el("b", { textContent: now.open }), iga(now.open) + " 답합니다."] : ["지금은 모델 없이 문서 찾기와 정해 둔 일만 합니다."];
-    const home = now.open === now.hush ? "글은 이 맥을 떠나지 않습니다." : now.hush ? `비밀 서랍은 ${now.hush}${iga(now.hush)} 맡습니다. 그 글은 이 맥을 떠나지 않습니다.` : "비밀 서랍은 모델 없이 처리합니다. 그 글은 이 맥을 떠나지 않습니다.";
+    const home = now.open === now.hush ? "문서는 이 맥을 떠나지 않습니다." : now.hush ? `비밀 서랍은 ${now.hush}${iga(now.hush)} 맡습니다. 그 문서는 이 맥을 떠나지 않습니다.` : "비밀 서랍은 모델 없이 처리합니다. 그 문서는 이 맥을 떠나지 않습니다.";
     $("lead").replaceChildren(...who, el("span", { className: "home", textContent: home }));
   }
-  const auto = { id: "auto", title: "알아서 고르기", ready: true, default: view.prefs.default === "auto", why: "이미 내는 구독이 있으면 먼저 쓰고, 없으면 이 맥의 모델을 씁니다. 쓴 만큼 돈이 나가는 계정은 직접 고르기 전에는 쓰지 않습니다." };
+  const auto = { id: "auto", title: "알아서 고르기", ready: true, default: view.prefs.default === "auto", why: "이미 쓰는 구독이 있으면 먼저 쓰고, 없으면 이 맥의 모델을 씁니다. 종량제 계정은 직접 선택하기 전에는 쓰지 않습니다." };
   const sections = [["", "", [auto]], ...view.groups.map(g => [g.title, g.sub, g.cards])].map(([t, s, cards]) => el("section", {}, t ? el("header", {}, el("h2", { textContent: t }), s ? el("p", { textContent: s }) : null) : null, el("div", { className: "rows" }, ...cards.map(row))));
   const catSec = localCatalogSection();
   if (catSec) sections.splice(2, 0, catSec);
@@ -203,7 +295,7 @@ async function load() {
   timer = setTimeout(load, soon ? 700 : 20000);
 }
 $("only").onchange = e => call("device-only", { on: e.target.checked });
-addEventListener("focus", () => load()); // 시스템 설정이나 브라우저 로그인에서 돌아오면 바로 다시 본다
+addEventListener("focus", () => load());
 load();
 </script>
 </body>

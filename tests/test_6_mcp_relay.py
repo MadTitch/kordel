@@ -45,6 +45,7 @@ EXPECTED_PHASE3_TOOLS = {
     "kordel_install_app",
     "kordel_coding_workshop",
     "kordel_vm_bridge",
+    "kordel_voice_messenger",
 }
 EXPECTED_TOOLS = EXPECTED_CORE_TOOLS | EXPECTED_EXT_TOOLS | EXPECTED_PHASE3_TOOLS
 FORBIDDEN_TOOL_KEYWORDS = ("bash", "shell", "exec", "eval", "write_file", "delete_file", "http_get", "curl", "browser")
@@ -160,10 +161,10 @@ def run_suite_6(*, skip_live_cli: bool = False) -> dict:
             and tname.startswith(("sallim_", "kordel_"))
             for tname in tool_names
         )
-        all_27_ok = (
+        all_28_ok = (
             init_r["result"]["serverInfo"]["name"] in ("sallim", "kordel")
             and tool_names == EXPECTED_TOOLS
-            and len(tool_names) == 27
+            and len(tool_names) == 28
             and no_forbidden_tools
             and all(
                 x.get("ok")
@@ -174,9 +175,9 @@ def run_suite_6(*, skip_live_cli: bool = False) -> dict:
         )
         checks.append(
             (
-                "MCP stdio 27-시스템콜(코어12+확장10+Phase3 5종, 셸/임의쓰기 0) & 잠긴 서랍 비가시성",
-                all_27_ok,
-                f"tools={len(tool_names)}/27 (core=12, ext=10, phase3=5, forbidden=0), locked_hidden={locked_invisible}",
+                "MCP stdio 28-시스템콜(코어12+확장10+Phase3/5 6종, 셸/임의쓰기 0) & 잠긴 서랍 비가시성",
+                all_28_ok,
+                f"tools={len(tool_names)}/28 (core=12, ext=10, ext_os=6, forbidden=0), locked_hidden={locked_invisible}",
             )
         )
 
