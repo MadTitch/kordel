@@ -495,7 +495,7 @@ def run_suite_16() -> dict:
             )
         )
 
-        # ── 5. Kordel 고유 맥 네이티브 디자인 · 손톱 테두리 0건 · VibeLabs 모방 0건 · 두뇌 여력 실시간 연동 검증 ──
+        # ── 5. Kordel 고유 순백·고대비 UI · 미색 0건 · 손톱 테두리 0건 · VibeLabs 모방 0건 · 두뇌 여력 실시간 연동 검증 ──
         mb_agents = mb_status.get("agents") or []
         repo_root = Path(__file__).resolve().parent.parent
         ui_files = (
@@ -506,6 +506,28 @@ def run_suite_16() -> dict:
             repo_root / "sallim_os" / "lens" / "builder.py",
         )
         nail_re = re.compile(r"border-left\s*:\s*[2-9](?:\.\d+)?px|box-shadow\s*:[^;{}]*inset\s+[2-9](?:\.\d+)?px", re.I)
+        warm_hex_banned = (
+            "FCFBF9",
+            "FAF9F6",
+            "FAF8F4",
+            "F7F5EE",
+            "F6F4EC",
+            "F5F4F0",
+            "F3F1EA",
+            "F1EFE9",
+            "EFECE6",
+            "EDEBE4",
+            "EDEAE2",
+            "E6E3DC",
+            "E5E2D9",
+            "E2DFD7",
+            "DAD6CC",
+            "D8D3C6",
+            "78756E",
+            "6F6C65",
+            "1C1B18",
+        )
+        warm_re = re.compile(r"(?:#|%23)(?:" + "|".join(warm_hex_banned) + r")\b", re.I)
         vibelabs_banned = (
             "단체채팅방 만들기",
             "단체채팅방",
@@ -518,10 +540,16 @@ def run_suite_16() -> dict:
         )
         nail_hits: list[str] = []
         vibe_hits: list[str] = []
+        warm_hits: list[str] = []
+        crisp_ok = True
         for uf in ui_files:
             txt = uf.read_text(encoding="utf-8")
             if nail_re.search(txt):
                 nail_hits.append(uf.name)
+            for m in warm_re.finditer(txt):
+                warm_hits.append(f"{uf.name}:{m.group(0)}")
+            if "#FFFFFF" not in txt.upper() or "#09090B" not in txt.upper():
+                crisp_ok = False
             for term in vibelabs_banned:
                 if term in txt:
                     vibe_hits.append(f"{uf.name}:{term}")
@@ -529,6 +557,8 @@ def run_suite_16() -> dict:
         minimal_ok = (
             len(nail_hits) == 0
             and len(vibe_hits) == 0
+            and len(warm_hits) == 0
+            and crisp_ok
             and 'id="kordelSidebar"' in main_html
             and 'id="btnNewChat"' in main_html
             and "오늘" in main_html
@@ -571,9 +601,9 @@ def run_suite_16() -> dict:
         )
         checks.append(
             (
-                "Kordel 고유 맥 네이티브 UI (손톱 테두리 0건 · VibeLabs 모방 0건 · 두뇌 여력 실시간 연동 · /api/rooms)",
+                "Kordel 순백·고대비 UI (미색 0건 · 손톱 테두리 0건 · VibeLabs 모방 0건 · 두뇌 여력 실시간 연동 · /api/rooms)",
                 minimal_ok,
-                f"nails={nail_hits}, vibe={vibe_hits}, agents={len(mb_agents)}, room={room_res.get('room', {}).get('title')}, cancel={cancel_res.get('state')}",
+                f"warm={warm_hits}, nails={nail_hits}, vibe={vibe_hits}, crisp={crisp_ok}, agents={len(mb_agents)}, room={room_res.get('room', {}).get('title')}, cancel={cancel_res.get('state')}",
             )
         )
 

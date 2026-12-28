@@ -13,8 +13,8 @@ from typing import Any
 RUNTIME_PATH = Path(__file__).resolve().parent / "runtime.js"
 
 LENS_CSS = (
-    ":root{--bg:#FCFBF9;--sheet:#FFFFFF;--ink:#1C1B18;--sub:#78756E;--line:#E5E2D9;"
-    "--safe:#2E7D4A;--warn:#B91C1C;--action:#1C1B18}"
+    ":root{--bg:#FFFFFF;--sheet:#FFFFFF;--ink:#09090B;--sub:#52525B;--line:#E4E4E7;"
+    "--safe:#059669;--warn:#DC2626;--action:#09090B}"
     "*{box-sizing:border-box}"
     "html,body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);"
     "font:14px/1.6 -apple-system,BlinkMacSystemFont,'SF Pro Text','Apple SD Gothic Neo','Noto Sans KR',sans-serif;"
@@ -37,7 +37,7 @@ LENS_CSS = (
     ".mv{position:absolute;right:10px;top:10px;display:flex;gap:4px}"
     "button{font:inherit;min-width:32px;min-height:32px;padding:0 10px;border:1px solid var(--line);"
     "border-radius:8px;background:var(--sheet);color:var(--ink);cursor:pointer}"
-    "button:hover:not(:disabled){background:#EFEEEA}"
+    "button:hover:not(:disabled){background:#F4F4F5}"
     "button:focus-visible,input:focus-visible{outline:2px solid var(--action);outline-offset:2px}"
     "button:disabled{opacity:.4;cursor:default}"
     "input{font:inherit;width:96px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}"

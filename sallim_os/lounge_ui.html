@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#FCFBF9">
+<meta name="theme-color" content="#FFFFFF">
 <title>라운지 · Kordel</title>
 <style>
 :root{
-  --bg:#FCFBF9;
+  --bg:#FFFFFF;
   --sheet:#FFFFFF;
-  --subtle:#F5F4F0;
-  --ink:#1C1B18;
-  --muted:#78756E;
-  --border:#E5E2D9;
+  --subtle:#F4F4F5;
+  --subsurface:#FAFAFA;
+  --ink:#09090B;
+  --muted:#52525B;
+  --border:#E4E4E7;
+  --border-strong:#D4D4D8;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
 }
 *{box-sizing:border-box}
@@ -25,7 +27,8 @@ html,body{
 }
 .topbar{
   position:sticky;top:0;z-index:20;
-  background:rgba(252,251,249,0.92);backdrop-filter:blur(12px);
+  background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--subtle);
 }
 .topbar-inner{
   max-width:760px;margin:0 auto;padding:14px 24px 10px;
@@ -59,6 +62,7 @@ section:first-of-type{margin-top:0}
 .sec-head span{font-size:12px;color:var(--muted)}
 .feed{
   background:var(--sheet);border:1px solid var(--border);border-radius:16px;overflow:hidden;
+  box-shadow:0 1px 3px rgba(9,9,11,0.04);
 }
 .item{
   padding:16px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
@@ -76,7 +80,7 @@ section:first-of-type{margin-top:0}
 .item-act{flex:none;display:flex;align-items:center;gap:6px;padding-top:2px}
 .btn{
   font:inherit;font-size:12.5px;font-weight:500;text-decoration:none;
-  padding:6px 12px;border-radius:9px;border:1px solid var(--border);
+  padding:6px 12px;border-radius:9px;border:1px solid var(--border-strong);
   background:var(--sheet);color:var(--ink);cursor:pointer;white-space:nowrap;
 }
 .btn:hover{background:var(--subtle)}
@@ -84,17 +88,17 @@ section:first-of-type{margin-top:0}
 .btn.primary:hover{background:#27272A}
 
 .prefs-drawer{
-  background:var(--sheet);border:1px solid var(--border);border-radius:16px;
+  background:var(--subsurface);border:1px solid var(--border);border-radius:16px;
   padding:16px 18px;margin-bottom:22px;
 }
 .prefs-drawer[hidden]{display:none}
 .prefs-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .prefs-row input,.prefs-row select{
-  font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--border);
-  border-radius:8px;background:var(--bg);color:var(--ink);
+  font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--border-strong);
+  border-radius:8px;background:var(--sheet);color:var(--ink);
 }
 .modal-bg{
-  position:fixed;inset:0;z-index:50;background:rgba(24,24,27,0.42);backdrop-filter:blur(4px);
+  position:fixed;inset:0;z-index:50;background:rgba(9,9,11,0.42);backdrop-filter:blur(4px);
   display:flex;align-items:center;justify-content:center;padding:20px;
 }
 .modal-bg[hidden]{display:none}

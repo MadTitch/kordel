@@ -25,7 +25,7 @@ cd kordel
 
 ## Core Philosophy: Calm Mac-Native Collaboration + One Native Seal
 
-When AI handles documents, errands, coding, and feeds in the background, the human screen shouldn't look like an airplane cockpit. Kordel pairs a **warm stone-paper Mac-native sidebar** (`오늘` · `라운지` · `코딩 작업실` · active threads + one compact **`두뇌 여력` capacity card**) with an **editorial multi-brain conversation stream** where **Claude, ChatGPT, Gemini, and Grok** cross-check each other with quiet inline provenance chips, a clean **inline native macOS Seal card**, and a **single-line input capsule**.
+When AI handles documents, errands, coding, and feeds in the background, the human screen shouldn't look like an airplane cockpit. Kordel pairs a **crisp pure-white high-contrast Mac-native sidebar** (`오늘` · `라운지` · `코딩 작업실` · active threads + one compact **`두뇌 여력` capacity card**) with an **editorial multi-brain conversation stream** where **Claude, ChatGPT, Gemini, and Grok** cross-check each other with quiet inline provenance chips, a clean **inline native macOS Seal card**, and a **single-line input capsule**.
 
 At the kernel boundary, reasoning and authority stay strictly separated:
 

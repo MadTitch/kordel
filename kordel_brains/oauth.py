@@ -133,7 +133,7 @@ class Receiver:
                 outer.done.set()
 
             def _page(self, status: int, title: str, body: str) -> None:
-                raw = f"<!doctype html><html lang=ko><meta charset=utf-8><title>Kordel</title><body style='font:16px -apple-system;display:grid;place-items:center;height:90vh;color:#211f1b;background:#f4f2ec'><main><h1 style='font-size:22px'>{html.escape(title)}</h1><p>{html.escape(body)}</p></main>".encode()
+                raw = f"<!doctype html><html lang=ko><meta charset=utf-8><title>Kordel</title><body style='font:16px -apple-system;display:grid;place-items:center;height:90vh;color:#09090B;background:#FFFFFF'><main><h1 style='font-size:22px'>{html.escape(title)}</h1><p>{html.escape(body)}</p></main>".encode()
                 self.send_response(status)
                 for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(raw))), ("Cache-Control", "no-store"), ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'"), ("Connection", "close")):
                     self.send_header(k, v)

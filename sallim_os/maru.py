@@ -468,13 +468,13 @@ def _build_printable_html(title: str, body_text: str, table_spec: dict[str, Any]
 <title>{safe_title}</title>
 <style>
 @page{{size:A4;margin:18mm}}
-body{{font-family:Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#1f1d19;line-height:1.65;margin:0;padding:16px}}
-h1{{font-size:20px;border-bottom:2px solid #1b684b;padding-bottom:8px;margin:0 0 14px}}
-pre{{white-space:pre-wrap;font-family:inherit;background:#f7f5ef;padding:14px;border-radius:10px;border:1px solid #ddd6c8}}
+body{{font-family:Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#09090B;background:#FFFFFF;line-height:1.65;margin:0;padding:16px}}
+h1{{font-size:20px;border-bottom:2px solid #09090B;padding-bottom:8px;margin:0 0 14px}}
+pre{{white-space:pre-wrap;font-family:inherit;background:#FAFAFA;padding:14px;border-radius:10px;border:1px solid #E4E4E7}}
 table{{width:100%;border-collapse:collapse;font-size:13px}}
-th,td{{border:1px solid #ccc6b8;padding:8px 10px;text-align:left}}
-th{{background:#ece7dc}}
-.foot{{margin-top:18px;font-size:11px;color:#686359}}
+th,td{{border:1px solid #E4E4E7;padding:8px 10px;text-align:left}}
+th{{background:#F4F4F5}}
+.foot{{margin-top:18px;font-size:11px;color:#71717A}}
 </style>
 </head>
 <body>

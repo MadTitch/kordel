@@ -477,8 +477,8 @@ class MobileCompanionServer:
                         "start_url": "/m",
                         "scope": "/m",
                         "display": "standalone",
-                        "background_color": "#f4f2ec",
-                        "theme_color": "#1b684b",
+                        "background_color": "#FFFFFF",
+                        "theme_color": "#09090B",
                     }
                     raw = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
                     self._send_headers(HTTPStatus.OK, "application/manifest+json; charset=utf-8", content_length=len(raw))
