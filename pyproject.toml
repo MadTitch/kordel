@@ -1,0 +1,18 @@
+[project]
+name = "kordel"
+version = "0.3.0"
+description = "Kordel — AI-Native Personal OS (4-Tier Zero-CLI Brains · 27 MCP System Calls · Native Seal Gate)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+kordel = "sallim_os.__main__:main"
+sallim = "sallim_os.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["sallim_os*", "kordel_brains*"]

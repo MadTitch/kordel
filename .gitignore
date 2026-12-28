@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+
+# Sallim / Kordel local runtime state, DBs, caches, logs
+.sallim/
+.kordel/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+/tmp/
+
+# Compiled native binaries & macOS app bundle (rebuilt automatically by ./kordel or native/build*.sh)
+native/sallim_native
+native/apple-llm
+native/kordel-vault
+native/*.dSYM/
+*.dSYM/
+dist/
+build/
+
+# OS files
+.DS_Store

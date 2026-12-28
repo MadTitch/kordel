@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PYTHONPATH="${ROOT_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
+UV_BIN="$(command -v uv 2>/dev/null || true)"
+if [[ -z "${UV_BIN}" && -x "${HOME}/.local/bin/uv" ]]; then
+  UV_BIN="${HOME}/.local/bin/uv"
+fi
+if [[ -n "${UV_BIN}" && -x "${UV_BIN}" ]]; then
+  exec "${UV_BIN}" run --no-project --python 3.12 python -P -B -m sallim_os "$@"
+else
+  exec python3 -P -B -m sallim_os "$@"
+fi

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>두뇌 연결 센터 · Kordel</title>
+<style>
+:root{--bg:#f4f2ec;--paper:#fffefb;--ink:#211f1b;--sub:#686359;--line:#ddd6c8;--accent:#1b684b;--warn:#a83b1d;--soft:#ece7dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}
+main{max-width:720px;margin:0 auto;padding:40px 24px 64px}
+a.back{color:var(--sub);text-decoration:none;font-size:14px}
+a.back:hover{color:var(--ink)}
+h1{font-size:28px;line-height:1.3;letter-spacing:-.5px;margin:14px 0 8px}
+.lead{font-size:17px;margin:0;color:var(--ink)}
+.lead b{font-weight:700}
+.lead .home{display:block;color:var(--sub);font-size:15px;margin-top:4px}
+.start{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+section{margin-top:36px}
+section>header{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+h2{font-size:17px;margin:0;letter-spacing:-.2px}
+section>header p{margin:0;color:var(--sub);font-size:14px}
+.rows{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:24px 1fr auto;gap:4px 12px;padding:14px 16px;align-items:start}
+.row+.row{border-top:1px solid var(--line)}
+.row input[type=radio]{width:18px;height:18px;margin:3px 0 0;accent-color:var(--accent)}
+.row .name{font-weight:600}
+.row .cost{color:var(--sub);font-size:13px;font-weight:400;margin-left:8px;white-space:nowrap}
+.row .why{color:var(--sub);font-size:14px;margin:1px 0 0}
+.row.off .name{color:var(--sub)}
+.side{display:flex;align-items:center;min-height:26px}
+.extra{grid-column:2/-1;font-size:14px}
+button{font:inherit;font-size:14px;padding:6px 13px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--soft)}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.main:hover{background:#15553d}
+button.big{font-size:16px;padding:10px 20px;border-radius:11px}
+button.text{border:0;background:none;color:var(--sub);padding:6px 4px}
+button.text:hover{color:var(--ink);text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.check{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+label.check input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--accent);flex:none}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.said{color:var(--sub)}
+.said.bad{color:var(--warn)}
+.only{margin-top:36px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.only small{display:block;color:var(--sub);font-size:14px}
+#oops{color:var(--sub);margin:14px 0 0;font-size:14px}
+#oops.bad{color:var(--warn)}
+#oops:empty{display:none}
+@media(max-width:560px){main{padding:24px 16px 48px}.row{grid-template-columns:24px 1fr}.side{grid-column:2}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" id="back" href="/" hidden>‹ 돌아가기</a>
+  <h1 id="title">두뇌 연결 센터</h1>
+  <p class="lead" id="lead" aria-live="polite">쓸 수 있는 두뇌를 찾고 있습니다.</p>
+  <div class="start" id="start" hidden></div>
+  <p id="oops" role="alert"></p>
+  <form id="groups" onsubmit="return false"></form>
+  <div class="only">
+    <label class="check"><input type="checkbox" id="only"><span>모든 건을 이 맥에서만 처리하기<small>연결한 계정과 구독이 있어도 글을 이 맥 밖으로 보내지 않습니다. 비밀 서랍은 이 설정과 상관없이 늘 이 맥에서만 처리합니다.</small></span></label>
+  </div>
+</main>
+<script>
+"use strict";
+const CSRF = "__CSRF__";
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
+let timer = 0, view = null;
+
+const say = (text, bad) => { $("oops").textContent = text; $("oops").className = bad ? "bad" : ""; };
+
+async function call(name, body) {
+  say("");
+  try {
+    const r = await fetch("/api/brains/" + name, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Kordel-CSRF": CSRF }, body: JSON.stringify(body || {}) });
+    const d = await r.json();
+    if (!d.ok) say(d.error || "하지 못했습니다. 다시 눌러 주세요.", true);
+    else if (d.message) say(d.message);
+  } catch { say("앱과 연결이 끊겼습니다. Kordel을 다시 열어 주세요.", true); }
+  return load();
+}
+
+function actionButton(card) {
+  const a = card.action;
+  if (!a) return null;
+  const busy = view.jobs["connect:" + card.id]?.state === "running" || (a.kind === "prepare" && view.jobs.prepare?.state === "running");
+  if (busy) return null;
+  const quiet = a.kind === "disconnect" || a.kind === "remove";
+  const b = el("button", { type: "button", textContent: a.label, className: quiet ? "text" : "" });
+  b.setAttribute("aria-label", card.title + " " + a.label);
+  b.onclick = () => call(a.kind, { id: card.id, url: a.url });
+  return b;
+}
+
+function progress(key) {
+  const j = view.jobs[key];
+  if (!j || j.state === "cancelled") return null;
+  const box = el("div", { className: "extra" });
+  if (j.state === "running" && j.total) {
+    const gb = n => (n / 1e9).toFixed(1);
+    const bar = el("div", { className: "bar" }, el("i"));
+    bar.firstChild.style.width = (100 * j.done / j.total) + "%";
+    box.append(bar);
+    box.append(el("span", { className: "said", textContent: `${gb(j.done)} / ${gb(j.total)}GB ` }));
+  } else if (j.state !== "running") box.append(el("span", { className: "said" + (j.state === "failed" ? " bad" : ""), textContent: j.message }));
+  if (j.state === "running") box.append(el("button", { type: "button", className: "text", textContent: "취소", onclick: () => call("cancel", { job: key }) }));
+  return box;
+}
+
+function row(card) {
+  const radio = el("input", { type: "radio", name: "default", id: "r-" + card.id, checked: card.default, disabled: !card.ready && !card.default });
+  radio.onchange = () => call("default", { id: card.id });
+  const cost = card.cost && card.id !== "offline" && card.id !== "auto" ? el("span", { className: "cost", textContent: card.cost }) : null;
+  const key = card.id === "local" ? "prepare" : "connect:" + card.id, job = view.jobs[key];
+  const text = el("div", {}, el("label", { className: "name", htmlFor: "r-" + card.id }, card.title, cost), el("p", { className: "why", textContent: job?.state === "running" ? job.message : card.why }));
+  const r = el("div", { className: "row" + (card.ready ? "" : " off") }, radio, text, el("div", { className: "side" }, actionButton(card)));
+  if (card.metered && card.ready && !card.default) {
+    const c = el("input", { type: "checkbox", checked: card.allowed });
+    c.onchange = () => call("allow", { id: card.id, on: c.checked });
+    r.append(el("div", { className: "extra" }, el("label", { className: "check" }, c, el("span", { textContent: "다른 두뇌가 멈추면 요금을 내고 이 계정으로 이어서 하기" }))));
+  }
+  const p = progress(key);
+  if (p) r.append(p);
+  return r;
+}
+
+// 앞말의 받침에 맞춰 이/가를 고른다
+const iga = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? "이" : "가") : "이(가)"; };
+
+function localCatalogSection() {
+  const list = view.local_catalog || [];
+  if (!list.length) return null;
+  const sys = view.system || {};
+  const sub = `기기 사양: 메모리 ${sys.ram_gb ?? "?"}GB · 남은 저장공간 ${sys.free_disk_gb ?? "?"}GB · 지금 받지 않고 나중에 설치해도 됩니다`;
+  const rows = list.map(m => {
+    const badge = m.recommended ? el("span", { className: "cost", textContent: "★ 이 맥 추천" }) : null;
+    const meta = el("span", { className: "cost", textContent: `${m.size_gb}GB · ${m.license} · 권장 RAM ${m.min_ram_gb}GB+` });
+    const whyText = m.installed ? "이미 설치됨 · 인터넷 없이 바로 사용 가능" : (m.disk_warning ? `${m.note} — ${m.disk_warning}` : m.note);
+    const whyEl = el("p", { className: "why" + (m.disk_warning ? " said bad" : ""), textContent: whyText });
+    const btn = m.installed
+      ? el("button", { type: "button", className: "text", textContent: "모델 지우기", onclick: () => call("remove", { model: m.key }) })
+      : el("button", { type: "button", className: m.recommended && m.disk_ok ? "main" : "", disabled: !m.disk_ok, textContent: m.disk_ok ? `설치 (${m.size_gb}GB)` : "공간 부족", onclick: () => call("prepare", { model: m.key }) });
+    return el("div", { className: "row" + (m.disk_ok || m.installed ? "" : " off") },
+      el("span", { textContent: m.full_tools ? "⚡" : "○" }),
+      el("div", {}, el("div", { className: "name" }, m.title, badge, meta), whyEl),
+      el("div", { className: "side" }, btn));
+  });
+  return el("section", {}, el("header", {}, el("h2", { textContent: "로컬 모델도 함께 설치하시겠습니까?" }), el("p", { textContent: sub })), el("div", { className: "rows" }, ...rows));
+}
+
+function welcome() {
+  const cards = Object.fromEntries(view.groups.flatMap(g => g.cards).map(c => [c.id, c]));
+  const go = el("button", { type: "button", className: "main big", textContent: "지금 받지 않고 바로 시작 (맥 내장 AI / 구독·계정 연결)", onclick: async () => { await call("default", { id: "auto" }); location.href = "/"; } });
+  const box = $("start");
+  box.replaceChildren();
+  const apple = cards.apple, local = cards.local;
+  // 아직 확인하는 중에 '골라 주세요'를 내놓으면 읽는 사이에 바뀐다
+  if (!apple.ready && !local.ready && ["apple", "local"].some(k => view.waiting.includes(k))) { $("title").textContent = "두뇌 연결 센터"; box.hidden = true; return; }
+  if (apple.ready || local.ready) {
+    $("title").textContent = "설치할 것이 없습니다";
+    box.append(go);
+  } else {
+    $("title").textContent = "두뇌를 하나 골라 주세요";
+    // 위쪽 단추는 카드와 떨어져 있어서 무엇을 여는지까지 적는다
+    const add = (c, first, what) => { const b = actionButton(c); if (b) { b.className = first ? "main big" : "big"; b.textContent = what + " " + c.action.label; box.append(b); } };
+    add(apple, true, apple.action?.url?.includes("Software-Update") ? "macOS" : "Apple Intelligence"); add(local, !apple.action, "로컬 모델");
+    go.className = "text big"; go.textContent = "모델 없이 시작하기"; box.append(go);
+  }
+  box.hidden = false;
+}
+
+function draw() {
+  const now = view.now, busy = document.activeElement?.id;
+  if (view.waiting.length && !now.open) $("lead").textContent = "쓸 수 있는 두뇌를 찾고 있습니다.";
+  else {
+    const who = now.open ? ["지금 물으면 ", el("b", { textContent: now.open }), iga(now.open) + " 답합니다."] : ["지금은 모델 없이 문서 찾기와 정해 둔 일만 합니다."];
+    const home = now.open === now.hush ? "글은 이 맥을 떠나지 않습니다." : now.hush ? `비밀 서랍은 ${now.hush}${iga(now.hush)} 맡습니다. 그 글은 이 맥을 떠나지 않습니다.` : "비밀 서랍은 모델 없이 처리합니다. 그 글은 이 맥을 떠나지 않습니다.";
+    $("lead").replaceChildren(...who, el("span", { className: "home", textContent: home }));
+  }
+  const auto = { id: "auto", title: "알아서 고르기", ready: true, default: view.prefs.default === "auto", why: "이미 내는 구독이 있으면 먼저 쓰고, 없으면 이 맥의 모델을 씁니다. 쓴 만큼 돈이 나가는 계정은 직접 고르기 전에는 쓰지 않습니다." };
+  const sections = [["", "", [auto]], ...view.groups.map(g => [g.title, g.sub, g.cards])].map(([t, s, cards]) => el("section", {}, t ? el("header", {}, el("h2", { textContent: t }), s ? el("p", { textContent: s }) : null) : null, el("div", { className: "rows" }, ...cards.map(row))));
+  const catSec = localCatalogSection();
+  if (catSec) sections.splice(2, 0, catSec);
+  $("groups").replaceChildren(...sections);
+  $("only").checked = view.prefs.device_only;
+  $("back").hidden = view.welcome;
+  if (view.welcome) welcome(); else { $("start").hidden = true; $("title").textContent = "두뇌 연결 센터"; }
+  if (busy && $(busy)) $(busy).focus({ preventScroll: true });
+}
+
+async function load() {
+  clearTimeout(timer);
+  try {
+    const r = await fetch("/api/brains", { credentials: "same-origin" });
+    view = await r.json();
+    draw();
+  } catch { $("lead").textContent = "앱과 연결이 끊겼습니다. Kordel을 다시 열어 주세요."; }
+  const soon = view && (view.waiting.length || Object.values(view.jobs).some(j => j.state === "running"));
+  timer = setTimeout(load, soon ? 700 : 20000);
+}
+$("only").onchange = e => call("device-only", { on: e.target.checked });
+addEventListener("focus", () => load()); // 시스템 설정이나 브라우저 로그인에서 돌아오면 바로 다시 본다
+load();
+</script>
+</body>
+</html>
