@@ -611,7 +611,7 @@ def run_suite_18() -> dict:
         view_ko_has_tr_cmt = any(c.get("translated") is True and detect_lang(c["text"]) == "ko" for c in view_comments)
 
         http_ok = (
-            len(tool_names) == 30
+            len(tool_names) == 31
             and "kordel_media_lounge" in tool_names
             and mcp_digest.get("ok") is True
             and mcp_digest.get("target_lang") == "en"

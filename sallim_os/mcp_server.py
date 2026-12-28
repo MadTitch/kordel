@@ -47,6 +47,7 @@ from .exporter import export_document
 from .ingest import ingest_path, is_source_changed
 from .ledger import Ledger, now_iso
 from .lounge import KORDEL_MEDIA_LOUNGE_TOOL_DEFINITION, KordelMediaLounge
+from .messenger_hub import KORDEL_MESSENGER_HUB_TOOL_DEFINITION, KordelMessengerHub
 from .match import match_table_column_against_docs, resolve_table
 from .native import native_pdf_render
 from .parsers.common import q_match
@@ -169,6 +170,7 @@ PHASE3_TOOL_NAMES = (
     "kordel_voice_messenger",
     "kordel_roundtable",
     "kordel_media_lounge",
+    "kordel_messenger_hub",
 )
 
 KORDEL_ROUNDTABLE_TOOL_DEFINITION: dict[str, Any] = {
@@ -629,10 +631,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     KORDEL_VOICE_MESSENGER_TOOL_DEFINITION,
     KORDEL_ROUNDTABLE_TOOL_DEFINITION,
     KORDEL_MEDIA_LOUNGE_TOOL_DEFINITION,
+    KORDEL_MESSENGER_HUB_TOOL_DEFINITION,
 ]
 
 TOOL_MAP: dict[str, dict[str, Any]] = {t["name"]: t for t in TOOL_DEFINITIONS}
-assert len(TOOL_DEFINITIONS) == 30
+assert len(TOOL_DEFINITIONS) == 31
 assert set(CORE_TOOL_NAMES) | set(EXTENDED_TOOL_NAMES) | set(PHASE3_TOOL_NAMES) == set(TOOL_MAP.keys())
 
 
@@ -649,6 +652,7 @@ class SallimMCPDispatcher:
         self._vm_bridge: KordelGuestRuntimeBridge | None = None
         self._voice_store: VoiceCallLedgerStore | None = None
         self._voice_messenger: KordelVoiceMessengerRelay | None = None
+        self._messenger_hub: KordelMessengerHub | None = None
 
     def _phase3_root(self) -> Path:
         root = self.ledger.db_path.parent / "phase3_state"
@@ -701,6 +705,15 @@ class SallimMCPDispatcher:
             root = self._phase3_root() / "voice_messenger"
             self._voice_messenger = KordelVoiceMessengerRelay(root, ledger=self.ledger)
         return self._voice_messenger
+
+    def _get_messenger_hub(self) -> KordelMessengerHub:
+        if self._messenger_hub is None:
+            self._messenger_hub = KordelMessengerHub(
+                self.ledger,
+                voice_messenger=self._get_voice_messenger(),
+                witness_db_path=self._phase3_root() / "messenger_hub_witness.db",
+            )
+        return self._messenger_hub
 
     def _require_unlocked_matter(self, matter_id: str) -> dict[str, Any]:
         m = self.ledger.get_matter(matter_id, include_locked=False)
@@ -1736,6 +1749,16 @@ class SallimMCPDispatcher:
                 object_id=str(args.get("action") or "get_digest"),
             )
             return lres
+
+        if name == "kordel_messenger_hub":
+            mres = self._get_messenger_hub().handle_mcp_call(args)
+            self._record_step(
+                name,
+                "ok" if mres.get("ok") else "error",
+                object_type="messenger_hub",
+                object_id=str(args.get("action") or "list_inbox"),
+            )
+            return mres
 
         raise DomainRefusal("INVALID_ARGUMENT", f"지원하지 않는 시스템콜: {name}")
 

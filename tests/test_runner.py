@@ -1,4 +1,4 @@
-"""Kordel 18대 통합 졸업 검증 러너 (`test_1` ~ `test_18`)."""
+"""Kordel 19대 통합 졸업 검증 러너 (`test_1` ~ `test_19`)."""
 
 from __future__ import annotations
 
@@ -23,12 +23,13 @@ from tests.test_15_voice_messenger import run_suite_15
 from tests.test_16_four_subscriptions_and_minimal_ui import run_suite_16
 from tests.test_17_multi_brain_orchestration import run_suite_17
 from tests.test_18_media_lounge import run_suite_18
+from tests.test_19_unified_messenger import run_suite_19
 
 
 def run_all_tests(*, skip_live_cli: bool = False) -> int:
     t0 = time.perf_counter()
     print("=" * 78)
-    print("Kordel 18대 통합 졸업 검증 시험 (Stage 1~3 + Phase 3~5 + v3 4대 구독·오케스트레이션·미니멀 UI·라운지)")
+    print("Kordel 19대 통합 졸업 검증 시험 (Stage 1~3 + Phase 3~5 + v3 4대 구독·오케스트레이션·미니멀 UI·라운지·통합 메신저)")
     print("=" * 78)
 
     runners: list[tuple[int, Any]] = [
@@ -50,6 +51,7 @@ def run_all_tests(*, skip_live_cli: bool = False) -> int:
         (16, run_suite_16),
         (17, run_suite_17),
         (18, run_suite_18),
+        (19, run_suite_19),
     ]
 
     total_passed = 0
@@ -75,7 +77,7 @@ def run_all_tests(*, skip_live_cli: bool = False) -> int:
 
     elapsed = round(time.perf_counter() - t0, 2)
     print("\n" + "=" * 78)
-    print("18대 졸업 검증 정량 요약표")
+    print("19대 졸업 검증 정량 요약표")
     print("-" * 78)
     print(f"{'#':>2} | {'상태':^4} | {'통과':^7} | {'시간':>6} | 스위트")
     print("-" * 78)
@@ -83,7 +85,7 @@ def run_all_tests(*, skip_live_cli: bool = False) -> int:
         print(f"{idx:>2} | {mark:^4} | {passed:>2}/{total:<4} | {sec:>5.2f}s | {suite_name}")
     print("=" * 78)
     print(
-        f"총 결과: {total_passed}/{total_checks} 통과 · 18대 스위트 중 {len(summary_rows) - suite_failures}/{len(summary_rows)} 통과 · 실패 {suite_failures}건 · 총 소요 {elapsed}s"
+        f"총 결과: {total_passed}/{total_checks} 통과 · 19대 스위트 중 {len(summary_rows) - suite_failures}/{len(summary_rows)} 통과 · 실패 {suite_failures}건 · 총 소요 {elapsed}s"
     )
     print("=" * 78)
     return 0 if suite_failures == 0 else 1

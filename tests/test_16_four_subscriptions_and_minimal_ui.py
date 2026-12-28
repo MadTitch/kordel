@@ -502,6 +502,7 @@ def run_suite_16() -> dict:
             repo_root / "sallim_os" / "maru_ui.html",
             repo_root / "sallim_os" / "mobile_ui.html",
             repo_root / "sallim_os" / "lounge_ui.html",
+            repo_root / "sallim_os" / "messenger_ui.html",
             repo_root / "kordel_brains" / "brains.html",
             repo_root / "sallim_os" / "lens" / "builder.py",
         )
@@ -541,6 +542,11 @@ def run_suite_16() -> dict:
         nail_hits: list[str] = []
         vibe_hits: list[str] = []
         warm_hits: list[str] = []
+        emoji_hits: list[str] = []
+        edu_hits: list[str] = []
+        priv_hits: list[str] = []
+        emoji_re = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+        edu_banned = ("강사", "학원", "수강생", "문제지", "시험지")
         crisp_ok = True
         for uf in ui_files:
             txt = uf.read_text(encoding="utf-8")
@@ -553,15 +559,28 @@ def run_suite_16() -> dict:
             for term in vibelabs_banned:
                 if term in txt:
                     vibe_hits.append(f"{uf.name}:{term}")
+            if uf.name == "messenger_ui.html":
+                if emoji_re.search(txt):
+                    emoji_hits.append(uf.name)
+                for et in edu_banned:
+                    if et in txt:
+                        edu_hits.append(f"{uf.name}:{et}")
+                if "propotato" in txt.lower():
+                    priv_hits.append(uf.name)
 
         minimal_ok = (
             len(nail_hits) == 0
             and len(vibe_hits) == 0
             and len(warm_hits) == 0
+            and len(emoji_hits) == 0
+            and len(edu_hits) == 0
+            and len(priv_hits) == 0
             and crisp_ok
             and 'id="kordelSidebar"' in main_html
             and 'id="btnNewChat"' in main_html
             and "오늘" in main_html
+            and "메신저" in main_html
+            and 'href="/messages"' in main_html
             and "라운지" in main_html
             and "코딩 작업실" in main_html
             and "진행 중" in main_html

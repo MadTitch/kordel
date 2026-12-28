@@ -45,6 +45,7 @@ from .jobs import BrainJobManager, parse_natural_voice_edit
 from .ledger import Ledger, normalize_text_hash, now_iso, now_ts
 from .lens.builder import check_no_literal_digits, make_student_spec, render_lens_html
 from .lounge import KordelMediaLounge
+from .messenger_hub import KordelMessengerHub
 from .mobile import MobileCompanionServer, answer_ask_compat, ensure_paired_device_table
 from .multi_brain import SubscriptionQuotaPacer
 from .native import native_html_to_pdf, native_seal, native_stt, native_tts
@@ -649,6 +650,10 @@ class MaruServer:
             self.ledger.db_path.parent / "phase5_voice_messenger",
             ledger=self.ledger,
         )
+        self.messenger = KordelMessengerHub(
+            self.ledger,
+            voice_messenger=self.voice_messenger,
+        )
         self.session_token = secrets.token_urlsafe(32)
         self.csrf_token = secrets.token_urlsafe(24)
         self.port = port
@@ -1019,6 +1024,67 @@ class MaruServer:
                     self._send_json(HTTPStatus.OK, get_clean_browser_bundle(target_u))
                     return
 
+                if path == "/messages":
+                    page = (
+                        Path(__file__)
+                        .with_name("messenger_ui.html")
+                        .read_text(encoding="utf-8")
+                        .replace("__CSRF__", json.dumps(server_ref.csrf_token))
+                        .encode("utf-8")
+                    )
+                    msg_csp = (
+                        "default-src 'self'; "
+                        "script-src 'self' 'unsafe-inline'; "
+                        "style-src 'self' 'unsafe-inline'; "
+                        "img-src 'self' data:; "
+                        "frame-ancestors 'none'; base-uri 'none'"
+                    )
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Security-Policy", msg_csp)
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("X-Frame-Options", "DENY")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Set-Cookie", cookie_hdr["Set-Cookie"])
+                    self.send_header("Content-Length", str(len(page)))
+                    self.end_headers()
+                    self.wfile.write(page)
+                    return
+
+                if path == "/api/messages":
+                    flt = (qs.get("filter") or ["all"])[0]
+                    lang_q = (qs.get("lang") or ["auto"])[0]
+                    tid_q = (qs.get("thread_id") or [""])[0]
+                    accept_lang = str(self.headers.get("Accept-Language") or "")
+                    self._send_json(
+                        HTTPStatus.OK,
+                        server_ref.messenger.list_inbox(
+                            filter_key=flt,
+                            lang=lang_q,
+                            accept_language=accept_lang,
+                            active_thread_id=tid_q,
+                        ),
+                    )
+                    return
+
+                if path == "/api/messages/status":
+                    self._send_json(HTTPStatus.OK, server_ref.messenger.status())
+                    return
+
+                if path.startswith("/api/messages/thread/"):
+                    tid = urllib.parse.unquote(path[len("/api/messages/thread/") :])
+                    lang_q = (qs.get("lang") or ["auto"])[0]
+                    mark_read = (qs.get("mark_read") or ["0"])[0] == "1"
+                    accept_lang = str(self.headers.get("Accept-Language") or "")
+                    res_th = server_ref.messenger.get_thread(
+                        tid,
+                        lang=lang_q,
+                        accept_language=accept_lang,
+                        mark_read=mark_read,
+                    )
+                    self._send_json(HTTPStatus.OK if res_th.get("ok") else HTTPStatus.NOT_FOUND, res_th)
+                    return
+
                 if path == "/api/multi-brain/status":
                     self._send_json(HTTPStatus.OK, server_ref.multi_brain_status())
                     return
@@ -1229,6 +1295,7 @@ class MaruServer:
                             "web_facts": ledger.list_web_facts(mid),
                             "pacing": server_ref.pacer.list_states(),
                             "voice_messenger": server_ref.voice_messenger.status(),
+                            "messenger_unread_count": server_ref.messenger.unread_human_count(),
                             "mobile": {
                                 "running": server_ref.mobile.is_running,
                                 "devices": server_ref.mobile.list_devices(),
@@ -1655,6 +1722,124 @@ class MaruServer:
                         )
                         return
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "unsupported_lounge_action"})
+                    return
+
+                if path == "/api/messages/translate-draft":
+                    self._send_json(
+                        HTTPStatus.OK,
+                        server_ref.messenger.translate_draft(
+                            text=str(body.get("text") or ""),
+                            thread_id=str(body.get("thread_id") or ""),
+                            target_lang=str(body.get("target_lang") or ""),
+                            source_lang=str(body.get("source_lang") or ""),
+                        ),
+                    )
+                    return
+
+                if path == "/api/messages/send":
+                    res_s = server_ref.messenger.send_reply(
+                        thread_id=str(body.get("thread_id") or ""),
+                        text=str(body.get("text") or ""),
+                        translate_outbound=bool(body.get("translate_outbound", False)),
+                        target_lang=str(body.get("target_lang") or ""),
+                        attachments=list(body.get("attachments") or []),
+                        client_msg_id=str(body.get("client_msg_id") or ""),
+                    )
+                    self._send_json(HTTPStatus.OK if res_s.get("ok") else HTTPStatus.CONFLICT if res_s.get("duplicate_blocked") else HTTPStatus.BAD_REQUEST, res_s)
+                    return
+
+                if path == "/api/messages/seal/approve":
+                    res_a = server_ref.messenger.approve_seal(
+                        seal_id=str(body.get("seal_id") or ""),
+                        digest=str(body.get("digest") or ""),
+                    )
+                    self._send_json(HTTPStatus.OK if res_a.get("ok") else HTTPStatus.CONFLICT if res_a.get("duplicate_blocked") else HTTPStatus.BAD_REQUEST, res_a)
+                    return
+
+                if path == "/api/messages/seal/cancel":
+                    res_c = server_ref.messenger.cancel_seal(seal_id=str(body.get("seal_id") or ""))
+                    self._send_json(HTTPStatus.OK if res_c.get("ok") else HTTPStatus.BAD_REQUEST, res_c)
+                    return
+
+                if path == "/api/messages/ingest":
+                    try:
+                        if body.get("dom_html"):
+                            res_i = server_ref.messenger.ingest_web_dm_dom(
+                                str(body.get("platform") or "instagram_dm"),
+                                str(body.get("dom_html") or ""),
+                                thread_id=str(body.get("thread_id") or ""),
+                                peer_name=str(body.get("peer_name") or ""),
+                                peer_handle=str(body.get("peer_handle") or ""),
+                                verified_contact=bool(body.get("verified_contact", True)),
+                            )
+                        else:
+                            res_i = server_ref.messenger.ingest_message(
+                                platform=str(body.get("platform") or "kakaotalk"),
+                                sender=str(body.get("sender") or body.get("peer_name") or ""),
+                                text=str(body.get("text") or ""),
+                                thread_id=str(body.get("thread_id") or ""),
+                                peer_name=str(body.get("peer_name") or ""),
+                                peer_handle=str(body.get("peer_handle") or ""),
+                                direction=str(body.get("direction") or "in"),
+                                is_group=bool(body.get("is_group", False)),
+                                is_public_channel=bool(body.get("is_public_channel", False)),
+                                member_count=int(body.get("member_count") or 2),
+                                verified_contact=bool(body.get("verified_contact", True)),
+                            )
+                        self._send_json(HTTPStatus.OK, res_i)
+                    except ValueError as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+                    return
+
+                if path == "/api/messages/voice/briefing":
+                    accept_lang = str(self.headers.get("Accept-Language") or "")
+                    self._send_json(
+                        HTTPStatus.OK,
+                        server_ref.messenger.voice_briefing(
+                            thread_id=str(body.get("thread_id") or ""),
+                            lang=str(body.get("lang") or "auto"),
+                            accept_language=accept_lang,
+                        ),
+                    )
+                    return
+
+                if path == "/api/messages/voice/prepare":
+                    try:
+                        res_vp = server_ref.voice_messenger.prepare_reply(
+                            spoken_text=str(body.get("spoken_text") or body.get("text") or ""),
+                            matter_id=str(body.get("matter_id") or server_ref.matter_id),
+                            mode=str(body.get("mode") or "verbatim"),
+                            channel=body.get("channel"),
+                            room_id=body.get("room_id") or body.get("thread_id"),
+                            recipient=body.get("recipient"),
+                            reply_to=body.get("reply_to"),
+                            member_count=body.get("member_count"),
+                            is_broadcast=body.get("is_broadcast"),
+                            verified_room=body.get("verified_room"),
+                        )
+                        self._send_json(HTTPStatus.OK, res_vp)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.CONFLICT, exc.to_dict())
+                    return
+
+                if path == "/api/messages/voice/confirm":
+                    try:
+                        res_vc = server_ref.voice_messenger.confirm_reply(
+                            challenge_id=str(body.get("challenge_id") or ""),
+                            spoken_answer=body.get("spoken_answer"),
+                        )
+                        self._send_json(HTTPStatus.OK, res_vc)
+                    except VoiceMessengerRefusal as exc:
+                        self._send_json(HTTPStatus.CONFLICT, exc.to_dict())
+                    return
+
+                if path == "/api/messages/preferences":
+                    action = str(body.get("action") or "").strip()
+                    if action == "set_lang":
+                        resolved_lang = server_ref.messenger.set_preferred_lang(str(body.get("lang") or "ko"))
+                        self._send_json(HTTPStatus.OK, {"ok": True, "target_lang": resolved_lang})
+                        return
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "unsupported_messenger_action"})
                     return
 
                 if path.startswith("/api/matters/") and path.endswith("/hush"):

@@ -48,6 +48,7 @@ EXPECTED_PHASE3_TOOLS = {
     "kordel_voice_messenger",
     "kordel_roundtable",
     "kordel_media_lounge",
+    "kordel_messenger_hub",
 }
 EXPECTED_TOOLS = EXPECTED_CORE_TOOLS | EXPECTED_EXT_TOOLS | EXPECTED_PHASE3_TOOLS
 FORBIDDEN_TOOL_KEYWORDS = ("bash", "shell", "exec", "eval", "write_file", "delete_file", "http_get", "curl", "browser")
@@ -166,7 +167,7 @@ def run_suite_6(*, skip_live_cli: bool = False) -> dict:
         all_28_ok = (
             init_r["result"]["serverInfo"]["name"] in ("sallim", "kordel")
             and tool_names == EXPECTED_TOOLS
-            and len(tool_names) == 30
+            and len(tool_names) == 31
             and no_forbidden_tools
             and all(
                 x.get("ok")

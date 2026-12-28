@@ -18,14 +18,14 @@ cd kordel
 
 - **Platform:** Apple Silicon macOS 14+ (macOS 26 unlocks built-in on-device `apple-llm`)
 - **Runtime:** Python 3.12+ standard library + native Swift helpers (zero third-party pip packages)
-- **Kernel:** 30 deterministic MCP syscalls · SQLite SHA-256 hash-chained ledger · 18 graduation test suites (`114/114` passing)
+- **Kernel:** 31 deterministic MCP syscalls · SQLite SHA-256 hash-chained ledger · 19 graduation test suites (`120/120` passing)
 - **License:** Apache 2.0
 
 ---
 
 ## Core Philosophy: Calm Mac-Native Collaboration + One Native Seal
 
-When AI handles documents, errands, coding, and feeds in the background, the human screen shouldn't look like an airplane cockpit. Kordel pairs a **crisp pure-white high-contrast Mac-native sidebar** (`오늘` · `라운지` · `코딩 작업실` · active threads + one compact **`두뇌 여력` capacity card**) with an **editorial multi-brain conversation stream** where **Claude, ChatGPT, Gemini, and Grok** cross-check each other with quiet inline provenance chips, a clean **inline native macOS Seal card**, and a **single-line input capsule**.
+When AI handles documents, errands, coding, and feeds in the background, the human screen shouldn't look like an airplane cockpit. Kordel pairs a **crisp pure-white high-contrast Mac-native sidebar** (`오늘` · `메신저` · `라운지` · `코딩 작업실` · active threads + one compact **`두뇌 여력` capacity card**) with an **editorial multi-brain conversation stream** where **Claude, ChatGPT, Gemini, and Grok** cross-check each other with quiet inline provenance chips, a clean **inline native macOS Seal card**, and a **single-line input capsule**.
 
 At the kernel boundary, reasoning and authority stay strictly separated:
 
@@ -50,9 +50,11 @@ Never get locked into a single model or stopped by a rate limit. Connect **Claud
 - **3-Round Multi-Model Roundtable (`kordel_roundtable`)** — Toggle **Roundtable (`합동 논의`)** or type `@토론` to run **Round 1 (parallel proposals)** → **Round 2 (cross-critique)** → **Round 3 (chair consensus)**, displayed cleanly with a collapsed debate transcript.
 - **Secret Drawer (`hush=1`)** — Sensitive tax, medical, and private matters enforce zero cloud egress (`remote_calls=0`), staying strictly on built-in macOS or local on-device models.
 
-### 2. Hands-Free Background Voice Messenger (`kordel_voice_messenger`)
-- Reads incoming **KakaoTalk** (Android companion `KORDEL1` HMAC bridge or non-activating macOS background adapter), **Slack**, and **Telegram** messages aloud via on-device macOS TTS without popping windows or stealing focus (`activate_app=False`).
-- Default `verbatim` dictation preserves your exact spoken words, reads back recipient/channel/body with a 30-second single-use SHA-256 challenge, enforces negative-first cancellation (`"아니 보내지 마"`, `"취소"`), and automatically escalates high-risk messages (bank accounts, cards, OTPs, large groups) to a native macOS R3 Seal.
+### 2. Local-First Unified Messenger Hub (`/messages`, `kordel_messenger_hub`) & Hands-Free Voice Messenger (`kordel_voice_messenger`)
+- **5-Platform All-in-One Local Inbox (Zero Cloud Passwords):** Brings **KakaoTalk** (Android companion `KORDEL1` HMAC bridge + non-activating macOS AXUIElement/OCR background bridge), **Instagram DM** & **X DM** (local logged-in browser DOM snapshot normalizer `normalize_web_dm_dom`, zero unofficial cloud bot APIs), **Slack**, and **Telegram** into one pure-white two-pane inbox right from the main sidebar (`오늘 · 메신저 · 라운지 · 코딩 작업실`).
+- **Automatic Promo & Spam Quarantine (`PromoSpamClassifier`):** Detects KakaoTalk `(광고)` / `무료수신거부` coupon alimtalk and Instagram/X scam DMs (`is_promo=True`), hiding them from `All` / `Unread` and isolating them in the `Quarantined Ads` tab so only real human conversations surface.
+- **Bidirectional Inbound & Outbound Auto-Translation (`LocaleAutoTranslator`):** Translates foreign DMs in real time inside message bubbles with one-click `Show original` comparison, and provides live side-by-side outbound reply translation preview (`/api/messages/translate-draft`) before sending.
+- **Hands-Free Voice Briefing & High-Risk Native Seal Gate:** Directly shares the unified inbox with `voice_messenger.py` (on-device macOS TTS briefings + `verbatim` voice read-back confirmation with `activate_app=False`). Routine verified 1:1 replies dispatch via atomic `IndependentWitness` SQLite CAS (`0` duplicate sends), while group channels, financial/payment content, attachments, or unverified senders automatically pause for a uniform `1px` **Native Seal** confirmation card.
 
 ### 3. Kordel Media & Community Lounge (`kordel_media_lounge`, `/lounge`)
 - **Single Native Interleaved Timeline Stream (`PostNormalizer` · `UnifiedStreamMixer`):** Pulls clean post bodies, 16:9 media stills, and top comments from **Threads**, **DCInside** (`디시인사이드`), **X**, **YouTube**, **Reddit**, **Hacker News**, **TVING**, and **Netflix** into one pure-white Kordel timeline — stripping external `<script>`, `<iframe>`, `<ins>`, and ad banners (`ads_stripped_count`), merging duplicate trending topics across communities, and interleaving platforms continuously (`Threads → DCInside → X → YouTube → Reddit → TVING`) so you scroll and read everything natively without clicking away.
@@ -67,15 +69,15 @@ Never get locked into a single model or stopped by a rate limit. Connect **Claud
 
 ## Live Screenshots
 
-*Captured directly from live running `MaruServer`, `/brains`, `MobileCompanionServer`, and `/lounge` instances.*
+*Captured directly from live running `MaruServer`, `/messages`, `/brains`, `MobileCompanionServer`, and `/lounge` instances.*
 
-| Multi-Brain Workspace & Capacity (`/`) | 4-Provider Brain Center (`/brains`) |
+| Multi-Brain Workspace & Capacity (`/`) | Unified Messenger Hub (`/messages`) |
 | :---: | :---: |
-| <img src="docs/assets/live-01-workspace.png" alt="Kordel Mac-Native Multi-Brain Workspace" width="100%" /> | <img src="docs/assets/live-02-brains.png" alt="Kordel 4-Provider Brain Connection Center" width="100%" /> |
-| **Kordel Unified Timeline & Auto-Translate (`/lounge`)** | **Clean Theater Viewer · Video + Translated Comments** |
-| <img src="docs/assets/live-04-lounge.png" alt="Kordel Unified Native Timeline Stream with Bidirectional Auto-Translation" width="100%" /> | <img src="docs/assets/live-05-lounge-player.png" alt="Kordel Built-in Clean Browser Viewer — Video and Translated Comments Only" width="100%" /> |
-| **Mobile Companion (`M3` QR Pairing)** | |
-| <img src="docs/assets/live-03-mobile.png" alt="Kordel Mobile Companion" width="320" /> | |
+| <img src="docs/assets/live-01-workspace.png" alt="Kordel Mac-Native Multi-Brain Workspace" width="100%" /> | <img src="docs/assets/live-06-messenger.png" alt="Kordel Local-First Unified Messenger Hub with Bidirectional Auto-Translation" width="100%" /> |
+| **4-Provider Brain Center (`/brains`)** | **Kordel Unified Timeline & Auto-Translate (`/lounge`)** |
+| <img src="docs/assets/live-02-brains.png" alt="Kordel 4-Provider Brain Connection Center" width="100%" /> | <img src="docs/assets/live-04-lounge.png" alt="Kordel Unified Native Timeline Stream with Bidirectional Auto-Translation" width="100%" /> |
+| **Clean Theater Viewer · Video + Translated Comments** | **Mobile Companion (`M3` QR Pairing)** |
+| <img src="docs/assets/live-05-lounge-player.png" alt="Kordel Built-in Clean Browser Viewer — Video and Translated Comments Only" width="100%" /> | <img src="docs/assets/live-03-mobile.png" alt="Kordel Mobile Companion" width="320" /> |
 
 ---
 
@@ -90,19 +92,19 @@ codesign --verify --deep --strict dist/Kordel.app
 ./kordel app
 ./kordel maru
 
-# Run all 18 deterministic graduation test suites (114/114 checks)
+# Run all 19 deterministic graduation test suites (120/120 checks)
 ./kordel test --skip-live-cli
 ```
 
 ---
 
-## 30 Deterministic MCP Syscalls
+## 31 Deterministic MCP Syscalls
 
 | Category | Syscalls |
 | :--- | :--- |
 | **Core Ledger & Gate (12)** | `sallim_wake`, `sallim_take`, `sallim_find`, `sallim_open`, `sallim_claim`, `sallim_fix`, `sallim_op_propose`, `sallim_publish`, `sallim_effect_propose`, `sallim_ask`, `sallim_note`, `sallim_finish` |
 | **Document, Visual & Web (10)** | `sallim_docs`, `sallim_read`, `sallim_open_batch`, `sallim_table`, `sallim_match`, `sallim_reindex`, `sallim_look`, `sallim_scout_web`, `sallim_export_doc`, `sallim_browse` |
-| **OS, Voice, Multi-Brain & Lounge (8)** | `kordel_app_control`, `kordel_voice_call`, `kordel_install_app`, `kordel_coding_workshop`, `kordel_vm_bridge`, `kordel_voice_messenger`, `kordel_roundtable`, `kordel_media_lounge` |
+| **OS, Voice, Messenger, Multi-Brain & Lounge (9)** | `kordel_app_control`, `kordel_voice_call`, `kordel_install_app`, `kordel_coding_workshop`, `kordel_vm_bridge`, `kordel_voice_messenger`, `kordel_roundtable`, `kordel_media_lounge`, `kordel_messenger_hub` |
 
 ## License
 

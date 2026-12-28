@@ -19,14 +19,14 @@ cd kordel
 
 - **지원 환경:** Apple Silicon macOS 14 이상 (macOS 26에서는 내장 온디바이스 `apple-llm` 자동 활성화)
 - **런타임:** Python 3.12+ 표준 라이브러리 + 네이티브 Swift 헬퍼 (외부 pip 의존성 0개)
-- **커널 검증:** 30종 결정론 MCP 시스템콜 · SQLite SHA-256 해시 사슬 장부 · 18대 졸업 시험 (`114/114` 통과)
+- **커널 검증:** 31종 결정론 MCP 시스템콜 · SQLite SHA-256 해시 사슬 장부 · 19대 졸업 시험 (`120/120` 통과)
 - **라이선스:** Apache 2.0
 
 ---
 
 ## 핵심 설계 철학: 네 개의 AI 두뇌가 함께 검증하고, 실행은 본체 도장 하나로
 
-AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복잡한 대시보드일 이유가 없습니다. Kordel은 순백·고대비 맥 네이티브 사이드바(`오늘` · `라운지` · `코딩 작업실` · 진행 중 목록 + 하단 **`두뇌 여력`** 카드), **Claude · ChatGPT · Gemini · Grok**이 문서 노트처럼 이어서 검증하고 근거는 인라인 칩으로 접어 두는 **합동 대화**, 대화 속 선명한 **본체 도장 카드**, 그리고 간결한 **한 줄 입력 캡슐**로 모든 복잡함을 덜어냈습니다.
+AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복잡한 대시보드일 이유가 없습니다. Kordel은 순백·고대비 맥 네이티브 사이드바(`오늘` · `메신저` · `라운지` · `코딩 작업실` · 진행 중 목록 + 하단 **`두뇌 여력`** 카드), **Claude · ChatGPT · Gemini · Grok**이 문서 노트처럼 이어서 검증하고 근거는 인라인 칩으로 접어 두는 **합동 대화**, 대화 속 선명한 **본체 도장 카드**, 그리고 간결한 **한 줄 입력 캡슐**로 모든 복잡함을 덜어냈습니다.
 
 동시에 커널 경계에서는 **지능**과 **권한**을 엄격히 분리합니다.
 
@@ -47,9 +47,11 @@ AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복
 - **3라운드 합동 논의 라운드테이블 (`kordel_roundtable`)** — 입력창의 `합동 논의` 모드나 `@토론`으로 **1라운드 병렬 발제 → 2라운드 교차 비평 → 3라운드 의장 합의 종합**을 수행하고, 논의 과정은 접힘 블록으로 깔끔하게 담아 둡니다.
 - **비밀 서랍 (`hush=1`)** — 세무·건강·개인 기밀 작업은 원격 구독 호출 `0건`을 강제하며, 오직 맥 내장 AI와 로컬 모델로만 처리합니다.
 
-### 2. 백그라운드 핸즈프리 음성 메신저 (`kordel_voice_messenger`)
-- 카카오톡(안드로이드 보조기기 `KORDEL1` HMAC 브리지 및 맥 비포커스 백그라운드 어댑터), 슬랙, 텔레그램 메시지를 화면에 창을 띄우거나 포커스를 빼앗지 않고 백그라운드에서 주고받습니다.
-- 기본 `verbatim` 모드로 사용자가 말한 문장을 고치지 않고 보존하며, 전송 직전 온디바이스 TTS 복창 + 30초 1회성 SHA-256 확인, 부정어 최우선 취소(`"아니 보내지 마"`, `"취소"`), 계좌·카드·OTP·대규모 단체방 자동 R3 도장 승격을 지원합니다.
+### 2. 로컬 퍼스트 통합 메신저 수신함 (`/messages`, `kordel_messenger_hub`) & 핸즈프리 음성 메신저 (`kordel_voice_messenger`)
+- **5대 메신저 올인원 로컬 통합 (외부 클라우드 비밀번호 저장 0건):** **카카오톡**(안드로이드 보조기기 `KORDEL1` HMAC 브리지 및 맥 비포커스 AXUIElement/OCR 백그라운드 연동), **인스타그램 DM** · **X DM**(로그인된 내 맥 로컬 브라우저 DOM 스냅샷 정규화 `normalize_web_dm_dom`), **슬랙**, **텔레그램**을 좌측 사이드바(`오늘 · 메신저 · 라운지 · 코딩 작업실`)에서 순백 2단 인박스로 한눈에 봅니다.
+- **광고성 알림톡 · 스팸 DM 자동 격리 (`PromoSpamClassifier`):** 카톡 `(광고)`·`무료수신거부` 쿠폰 알림톡과 인스타/X 스캠·홍보 DM을 자동 판별(`is_promo=True`)해 기본 수신함(`전체`, `안 읽음`)에서는 숨기고 **`광고 격리됨`** 탭으로 분리 보관합니다.
+- **해외 DM 수신 & 발신 양방향 자동 번역 (`LocaleAutoTranslator`):** 외국어 DM은 말풍선 안에서 자연스러운 한국어로 자동 번역(`원문 보기` 토글 지원)되며, 답장 입력 시 **`영어로 번역 전송`** 토글로 실시간 번역 미리보기(`/api/messages/translate-draft`)를 대조한 뒤 보낼 수 있습니다.
+- **핸즈프리 음성 브리핑 & 고위험 `본체 도장` 게이트:** `voice_messenger.py`와 통합 메시지 테이블을 공유해 창 포커스 탈취 없이(`activate_app=False`) 안 읽은 메시지를 온디바이스 TTS로 낭독하고 `verbatim` 복창 확인 발송을 지원합니다. 1:1 일상 답장은 `IndependentWitness` SQLite CAS로 중복 없이 1회 전송되며, 단체방·공개 채널·계좌/금액/결제·파일 첨부·미확인 신규 발신자 답장은 자동으로 균일 `1px` **`본체 도장`** 확인 카드로 승격됩니다.
 
 ### 3. 통합 네이티브 라운지 & 본문·댓글 양방향 자동 번역 (`kordel_media_lounge`, `/lounge`)
 - **다중 커뮤니티·SNS·유튜브 단일 네이티브 타임라인 (`PostNormalizer` · `UnifiedStreamMixer`):** **Threads · 디시인사이드 · X · YouTube · Reddit · Hacker News · TVING · Netflix**의 외부 `<script>`·`<iframe>`·`<ins>`·배너 광고를 100% 걷어 내고(`ads_stripped_count` 표시), 중복 화제글을 병합한 뒤 플랫폼별로 뭉치지 않게 인터리빙(`Threads → 디시인사이드 → X → YouTube → Reddit → TVING`)합니다. 클릭하지 않고 쭉 내리기만 해도 순백(`#FFFFFF`) 코델 카드 안에서 본문 전체·16:9 미디어·베스트 댓글을 한 채널처럼 읽습니다.
@@ -64,15 +66,15 @@ AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복
 
 ## 실제 구동 화면
 
-*실제 기동 중인 `MaruServer`, `/brains`, `MobileCompanionServer`, `/lounge`에서 직접 촬영한 화면입니다.*
+*실제 기동 중인 `MaruServer`, `/messages`, `/brains`, `MobileCompanionServer`, `/lounge`에서 직접 촬영한 화면입니다.*
 
-| 합동 대화 · 두뇌 여력 (`/`) | 4대 구독 두뇌 연결 (`/brains`) |
+| 합동 대화 · 두뇌 여력 (`/`) | 통합 메신저 수신함 (`/messages`) |
 | :---: | :---: |
-| <img src="docs/assets/live-01-workspace.png" alt="Kordel 합동 대화 워크스페이스" width="100%" /> | <img src="docs/assets/live-02-brains.png" alt="Kordel 4대 구독 두뇌 연결" width="100%" /> |
-| **통합 타임라인 & 양방향 자동 번역 (`/lounge`)** | **내장 클린 뷰어 · 영상 + 번역 댓글만** |
-| <img src="docs/assets/live-04-lounge.png" alt="Kordel 다중 플랫폼 통합 타임라인 및 양방향 자동 번역 라운지" width="100%" /> | <img src="docs/assets/live-05-lounge-player.png" alt="Kordel 내장 클린 브라우저 뷰어 — 영상과 번역 댓글만" width="100%" /> |
-| **아이폰 동반 화면 (`M3` 1회용 QR 연결)** | |
-| <img src="docs/assets/live-03-mobile.png" alt="Kordel 모바일 동반 화면" width="320" /> | |
+| <img src="docs/assets/live-01-workspace.png" alt="Kordel 합동 대화 워크스페이스" width="100%" /> | <img src="docs/assets/live-06-messenger.png" alt="Kordel 5대 메신저 로컬 통합 수신함 및 양방향 자동 번역" width="100%" /> |
+| **4대 구독 두뇌 연결 (`/brains`)** | **통합 타임라인 & 양방향 자동 번역 (`/lounge`)** |
+| <img src="docs/assets/live-02-brains.png" alt="Kordel 4대 구독 두뇌 연결" width="100%" /> | <img src="docs/assets/live-04-lounge.png" alt="Kordel 다중 플랫폼 통합 타임라인 및 양방향 자동 번역 라운지" width="100%" /> |
+| **내장 클린 뷰어 · 영상 + 번역 댓글만** | **아이폰 동반 화면 (`M3` 1회용 QR 연결)** |
+| <img src="docs/assets/live-05-lounge-player.png" alt="Kordel 내장 클린 브라우저 뷰어 — 영상과 번역 댓글만" width="100%" /> | <img src="docs/assets/live-03-mobile.png" alt="Kordel 모바일 동반 화면" width="320" /> |
 
 ---
 
@@ -87,19 +89,19 @@ codesign --verify --deep --strict dist/Kordel.app
 ./kordel app
 ./kordel maru
 
-# 18대 통합 졸업 시험 전체 검증 (114/114 체크)
+# 19대 통합 졸업 시험 전체 검증 (120/120 체크)
 ./kordel test --skip-live-cli
 ```
 
 ---
 
-## 30종 결정론 MCP 시스템콜
+## 31종 결정론 MCP 시스템콜
 
 | 분류 | 시스템콜 |
 | :--- | :--- |
 | **코어 장부 · 대문 (12)** | `sallim_wake`, `sallim_take`, `sallim_find`, `sallim_open`, `sallim_claim`, `sallim_fix`, `sallim_op_propose`, `sallim_publish`, `sallim_effect_propose`, `sallim_ask`, `sallim_note`, `sallim_finish` |
 | **문서 · 시각 · 웹 (10)** | `sallim_docs`, `sallim_read`, `sallim_open_batch`, `sallim_table`, `sallim_match`, `sallim_reindex`, `sallim_look`, `sallim_scout_web`, `sallim_export_doc`, `sallim_browse` |
-| **OS · 음성 · 멀티모델 · 라운지 (8)** | `kordel_app_control`, `kordel_voice_call`, `kordel_install_app`, `kordel_coding_workshop`, `kordel_vm_bridge`, `kordel_voice_messenger`, `kordel_roundtable`, `kordel_media_lounge` |
+| **OS · 음성 · 메신저 · 멀티모델 · 라운지 (9)** | `kordel_app_control`, `kordel_voice_call`, `kordel_install_app`, `kordel_coding_workshop`, `kordel_vm_bridge`, `kordel_voice_messenger`, `kordel_roundtable`, `kordel_media_lounge`, `kordel_messenger_hub` |
 
 ## 라이선스
 
