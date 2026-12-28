@@ -969,10 +969,20 @@ class MaruServer:
                     self.wfile.write(page)
                     return
 
-                if path == "/api/lounge/feed":
+                if path in ("/api/lounge", "/api/lounge/feed"):
                     cat = (qs.get("category") or ["all"])[0]
                     max_fy = int((qs.get("max_for_you") or ["5"])[0] or "5")
-                    self._send_json(HTTPStatus.OK, server_ref.lounge.get_digest(category=cat, max_for_you=max_fy))
+                    lang_q = (qs.get("lang") or ["auto"])[0]
+                    accept_lang = str(self.headers.get("Accept-Language") or "")
+                    self._send_json(
+                        HTTPStatus.OK,
+                        server_ref.lounge.get_digest(
+                            category=cat,
+                            max_for_you=max_fy,
+                            lang=lang_q,
+                            accept_language=accept_lang,
+                        ),
+                    )
                     return
 
                 if path.startswith("/api/lounge/thumb/"):
@@ -990,7 +1000,14 @@ class MaruServer:
                 if path.startswith("/api/lounge/view/"):
                     raw_vid = urllib.parse.unquote(path[len("/api/lounge/view/") :])
                     live_flag = (qs.get("live") or ["0"])[0] == "1"
-                    res_v = server_ref.lounge.get_clean_viewer(raw_vid, live_fetch=live_flag)
+                    lang_q = (qs.get("lang") or ["auto"])[0]
+                    accept_lang = str(self.headers.get("Accept-Language") or "")
+                    res_v = server_ref.lounge.get_clean_viewer(
+                        raw_vid,
+                        live_fetch=live_flag,
+                        lang=lang_q,
+                        accept_language=accept_lang,
+                    )
                     status_v = HTTPStatus.OK if res_v.get("ok") else HTTPStatus.NOT_FOUND
                     self._send_json(status_v, res_v)
                     return
@@ -1598,6 +1615,10 @@ class MaruServer:
                         tags = server_ref.lounge.set_interests(list(body.get("tags") or []))
                         self._send_json(HTTPStatus.OK, {"ok": True, "interests": tags})
                         return
+                    if action == "set_lang":
+                        resolved_lang = server_ref.lounge.set_preferred_lang(str(body.get("lang") or "ko"))
+                        self._send_json(HTTPStatus.OK, {"ok": True, "target_lang": resolved_lang})
+                        return
                     if action == "add_favorite":
                         try:
                             fav = server_ref.lounge.add_favorite(
@@ -1605,6 +1626,7 @@ class MaruServer:
                                 title=str(body.get("title") or ""),
                                 creator=str(body.get("creator") or ""),
                                 summary=str(body.get("summary") or ""),
+                                body_paragraphs=body.get("body_paragraphs") if isinstance(body.get("body_paragraphs"), list) else None,
                                 embed_url=str(body.get("embed_url") or ""),
                                 watch_deeplink=str(body.get("watch_deeplink") or ""),
                                 thumbnail_url=str(body.get("thumbnail_url") or ""),
@@ -1621,7 +1643,16 @@ class MaruServer:
                         self._send_json(HTTPStatus.OK, {"ok": True, "removed": removed})
                         return
                     if action == "read_clean_item":
-                        self._send_json(HTTPStatus.OK, server_ref.lounge.read_clean_item(str(body.get("item_id") or "")))
+                        lang_q = str(body.get("lang") or "auto")
+                        accept_lang = str(self.headers.get("Accept-Language") or "")
+                        self._send_json(
+                            HTTPStatus.OK,
+                            server_ref.lounge.read_clean_item(
+                                str(body.get("item_id") or ""),
+                                lang=lang_q,
+                                accept_language=accept_lang,
+                            ),
+                        )
                         return
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "unsupported_lounge_action"})
                     return

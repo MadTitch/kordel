@@ -19,7 +19,7 @@ cd kordel
 
 - **지원 환경:** Apple Silicon macOS 14 이상 (macOS 26에서는 내장 온디바이스 `apple-llm` 자동 활성화)
 - **런타임:** Python 3.12+ 표준 라이브러리 + 네이티브 Swift 헬퍼 (외부 pip 의존성 0개)
-- **커널 검증:** 30종 결정론 MCP 시스템콜 · SQLite SHA-256 해시 사슬 장부 · 18대 졸업 시험 (`112/112` 통과)
+- **커널 검증:** 30종 결정론 MCP 시스템콜 · SQLite SHA-256 해시 사슬 장부 · 18대 졸업 시험 (`114/114` 통과)
 - **라이선스:** Apache 2.0
 
 ---
@@ -51,9 +51,10 @@ AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복
 - 카카오톡(안드로이드 보조기기 `KORDEL1` HMAC 브리지 및 맥 비포커스 백그라운드 어댑터), 슬랙, 텔레그램 메시지를 화면에 창을 띄우거나 포커스를 빼앗지 않고 백그라운드에서 주고받습니다.
 - 기본 `verbatim` 모드로 사용자가 말한 문장을 고치지 않고 보존하며, 전송 직전 온디바이스 TTS 복창 + 30초 1회성 SHA-256 확인, 부정어 최우선 취소(`"아니 보내지 마"`, `"취소"`), 계좌·카드·OTP·대규모 단체방 자동 R3 도장 승격을 지원합니다.
 
-### 3. 썸네일 라운지 & 내장 클린 브라우저 뷰어 (`kordel_media_lounge`, `/lounge`)
-- **16:9 썸네일 스트림 & 이어보기 진행바:** 유튜브·넷플릭스·티빙·인스타그램·쓰레드·틱톡·Hacker News·Reddit을 3섹션(**자주 보는 것** · **낚시/중복을 거른 맞춤 추천 최대 5선** · **실시간 인기**)으로 모으고, 자동 추출 썸네일 + 오프라인 무결점 벡터 스틸(`/api/lounge/thumb/*.svg`) · 재생 시간 배지 · 이어보기 진행바로 한눈에 훑어봅니다.
-- **내장 클린 브라우저 뷰어 (잡다한 요소 0% · 딱 영상 + 댓글만):** 카드를 누르면 외부 사이트 대신 코델 내장 클린 뷰어(`/api/lounge/view/<id>` 및 `Kordel.app` 네이티브 `WKWebView` 코스메틱 필터 `LOUNGE_CLEAN_VIEW_CSS` / `strip_distractions_js`)가 열려 우측 추천 사이드바(`#secondary`, `#related`)·쇼츠 선반·상단 헤더·광고·자동 다음 영상을 100% 차단하고, **깨끗한 16:9 플레이어**(`youtube-nocookie.com` 화이트리스트)와 **스팸·광고를 걸러낸 댓글(대댓글 접기/펼치기 포함)** 딱 두 가지만 보여 줍니다. 넷플릭스·티빙 DRM 콘텐츠는 내장 예고편·댓글 뷰어와 공식 앱 이어보기 링크를 함께 제공하며, 모든 외부 자료는 `grade=1` (`reference_only`)로 격리합니다.
+### 3. 통합 네이티브 라운지 & 본문·댓글 양방향 자동 번역 (`kordel_media_lounge`, `/lounge`)
+- **다중 커뮤니티·SNS·유튜브 단일 네이티브 타임라인 (`PostNormalizer` · `UnifiedStreamMixer`):** **Threads · 디시인사이드 · X · YouTube · Reddit · Hacker News · TVING · Netflix**의 외부 `<script>`·`<iframe>`·`<ins>`·배너 광고를 100% 걷어 내고(`ads_stripped_count` 표시), 중복 화제글을 병합한 뒤 플랫폼별로 뭉치지 않게 인터리빙(`Threads → 디시인사이드 → X → YouTube → Reddit → TVING`)합니다. 클릭하지 않고 쭉 내리기만 해도 순백(`#FFFFFF`) 코델 카드 안에서 본문 전체·16:9 미디어·베스트 댓글을 한 채널처럼 읽습니다.
+- **사용자 언어 기준 본문 + 댓글·대댓글 양방향 자동 번역 (`LocaleAutoTranslator`):** `GET /api/lounge?lang=ko|en|ja|auto`(`Accept-Language` 자동 감지 및 상단 `한국어 / English` 즉시 전환)에 따라 한국어 사용자에게는 영문 X·Reddit·HN 글과 댓글을 자연스러운 한국어로, 해외 영어 사용자에게는 한국어 디시인사이드·Threads·YouTube 글과 댓글을 영어로 자동 변환합니다. SQLite 영속 캐시(`lounge_translation_cache`)로 재조회 `<1ms`를 달성하고 카드별 원클릭 `원문 보기` 토글을 제공합니다.
+- **카드 내 유튜브 재생 & 클린 시어터 뷰어 (`/api/lounge/view/<id>`):** 피드 카드 안에서 `youtube-nocookie.com` 영상을 바로 재생하거나 내장 클린 뷰어(`LOUNGE_CLEAN_VIEW_CSS` / `strip_distractions_js`)로 확대해 추천 사이드바·쇼츠·광고 없이 **딱 16:9 플레이어와 스팸 제거·번역 댓글만** 볼 수 있습니다. 모든 외부 자료는 `grade=1` (`reference_only`)로 격리합니다.
 
 ### 4. 문서 무손상 커널 · 자율 웹 · 무마우스 GUI · `.exe` 설치 · 예약 전화 · 격리 Git 코딩
 - **HWP 5.0 · HWPX · XLSX · DOCX · PDF · 2단 OCR** 무손상 색인과 한국어 FTS5 고속 검색, 반응형 검증 보드(`/lens`), M4 증명서 출고(`export_cert/1`).
@@ -68,8 +69,8 @@ AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복
 | 합동 대화 · 두뇌 여력 (`/`) | 4대 구독 두뇌 연결 (`/brains`) |
 | :---: | :---: |
 | <img src="docs/assets/live-01-workspace.png" alt="Kordel 합동 대화 워크스페이스" width="100%" /> | <img src="docs/assets/live-02-brains.png" alt="Kordel 4대 구독 두뇌 연결" width="100%" /> |
-| **Kordel 썸네일 라운지 (`/lounge`)** | **내장 클린 뷰어 · 딱 영상 + 댓글만** |
-| <img src="docs/assets/live-04-lounge.png" alt="Kordel 16:9 썸네일 통합 미디어 라운지" width="100%" /> | <img src="docs/assets/live-05-lounge-player.png" alt="Kordel 내장 클린 브라우저 뷰어 — 영상과 댓글만" width="100%" /> |
+| **통합 타임라인 & 양방향 자동 번역 (`/lounge`)** | **내장 클린 뷰어 · 영상 + 번역 댓글만** |
+| <img src="docs/assets/live-04-lounge.png" alt="Kordel 다중 플랫폼 통합 타임라인 및 양방향 자동 번역 라운지" width="100%" /> | <img src="docs/assets/live-05-lounge-player.png" alt="Kordel 내장 클린 브라우저 뷰어 — 영상과 번역 댓글만" width="100%" /> |
 | **아이폰 동반 화면 (`M3` 1회용 QR 연결)** | |
 | <img src="docs/assets/live-03-mobile.png" alt="Kordel 모바일 동반 화면" width="320" /> | |
 
@@ -86,7 +87,7 @@ codesign --verify --deep --strict dist/Kordel.app
 ./kordel app
 ./kordel maru
 
-# 18대 통합 졸업 시험 전체 검증 (112/112 체크)
+# 18대 통합 졸업 시험 전체 검증 (114/114 체크)
 ./kordel test --skip-live-cli
 ```
 

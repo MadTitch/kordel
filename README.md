@@ -18,7 +18,7 @@ cd kordel
 
 - **Platform:** Apple Silicon macOS 14+ (macOS 26 unlocks built-in on-device `apple-llm`)
 - **Runtime:** Python 3.12+ standard library + native Swift helpers (zero third-party pip packages)
-- **Kernel:** 30 deterministic MCP syscalls · SQLite SHA-256 hash-chained ledger · 18 graduation test suites (`112/112` passing)
+- **Kernel:** 30 deterministic MCP syscalls · SQLite SHA-256 hash-chained ledger · 18 graduation test suites (`114/114` passing)
 - **License:** Apache 2.0
 
 ---
@@ -55,8 +55,9 @@ Never get locked into a single model or stopped by a rate limit. Connect **Claud
 - Default `verbatim` dictation preserves your exact spoken words, reads back recipient/channel/body with a 30-second single-use SHA-256 challenge, enforces negative-first cancellation (`"아니 보내지 마"`, `"취소"`), and automatically escalates high-risk messages (bank accounts, cards, OTPs, large groups) to a native macOS R3 Seal.
 
 ### 3. Kordel Media & Community Lounge (`kordel_media_lounge`, `/lounge`)
-- **16:9 Thumbnail Stream & Continue-Watching Bars:** Unites **YouTube**, **Netflix**, **TVING**, **Instagram**, **Threads**, **TikTok**, **Hacker News**, and **Reddit** into three uncluttered sections (**Favorites & Continue Watching**, **Picked for You** anti-doomscroll 3–5 cap, and **Trending**) with auto-extracted HTTPS thumbnails, offline-safe vector stills (`/api/lounge/thumb/*.svg`), duration badges, and continue-watching progress bars.
-- **Built-In Distraction-Free Clean Browser Viewer (Video + Comments Only):** Clicking any card opens Kordel's built-in clean viewer (`/api/lounge/view/<id>` & native `WKWebView` cosmetic filter `LOUNGE_CLEAN_VIEW_CSS` / `strip_distractions_js`) that strips recommendation sidebars (`#secondary`, `#related`), Shorts shelves, top headers, ad banners, and autoplay traps — leaving strictly a clean **16:9 player** (`youtube-nocookie.com` whitelist) + **spam-filtered comments with collapsible replies**, while paid OTT items preserve DRM-respecting official `watch_deeplink` buttons alongside built-in trailer/comment previews. All external media stays isolated at `grade=1` (`reference_only`).
+- **Single Native Interleaved Timeline Stream (`PostNormalizer` · `UnifiedStreamMixer`):** Pulls clean post bodies, 16:9 media stills, and top comments from **Threads**, **DCInside** (`디시인사이드`), **X**, **YouTube**, **Reddit**, **Hacker News**, **TVING**, and **Netflix** into one pure-white Kordel timeline — stripping external `<script>`, `<iframe>`, `<ins>`, and ad banners (`ads_stripped_count`), merging duplicate trending topics across communities, and interleaving platforms continuously (`Threads → DCInside → X → YouTube → Reddit → TVING`) so you scroll and read everything natively without clicking away.
+- **Bidirectional Post & Comment Auto-Translation (`LocaleAutoTranslator`):** Automatically detects the user's locale (`GET /api/lounge?lang=ko|en|ja|auto` via `Accept-Language` or one-click header toggle) and translates titles, full body paragraphs, and **all nested comments & replies** (`ko ↔ en ↔ ja`) through a sub-millisecond SQLite translation cache (`lounge_translation_cache`) with per-card `Show original` toggles.
+- **Inline Play & Distraction-Free Clean Theater Viewer (`/api/lounge/view/<id>`):** Play YouTube videos inline inside feed cards (`youtube-nocookie.com` whitelist) or open the built-in Clean Theater Viewer (`WKWebView` cosmetic filter `LOUNGE_CLEAN_VIEW_CSS` / `strip_distractions_js`) that blocks recommendation sidebars (`#secondary`, `#related`), Shorts shelves, headers, ads, and autoplay traps — leaving strictly **Video + Spam-Filtered Translated Comments**, while paid OTT items preserve DRM-respecting official `watch_deeplink` buttons. All external content stays isolated at `grade=1` (`reference_only`).
 
 ### 4. Lossless Document Kernel, Web, Desktop GUI, `.exe` Repackager, Phone & Coding Workshop
 - **Lossless Document Kernel & Evidence Board:** Non-destructive ingestion of **HWP 5.0**, **HWPX**, **XLSX**, **DOCX**, **PDF**, and 2-column OCR scans with Korean NFC 2-gram FTS5 search (`< 2.5 ms`), reactive interactive boards (`/lens`), and verified `export_cert/1` exports.
@@ -71,8 +72,8 @@ Never get locked into a single model or stopped by a rate limit. Connect **Claud
 | Multi-Brain Workspace & Capacity (`/`) | 4-Provider Brain Center (`/brains`) |
 | :---: | :---: |
 | <img src="docs/assets/live-01-workspace.png" alt="Kordel Mac-Native Multi-Brain Workspace" width="100%" /> | <img src="docs/assets/live-02-brains.png" alt="Kordel 4-Provider Brain Connection Center" width="100%" /> |
-| **Kordel Media Lounge · Thumbnails (`/lounge`)** | **Built-in Clean Viewer · Video + Comments Only** |
-| <img src="docs/assets/live-04-lounge.png" alt="Kordel Unified Media and Community Lounge with 16:9 Thumbnails" width="100%" /> | <img src="docs/assets/live-05-lounge-player.png" alt="Kordel Built-in Clean Browser Viewer — Video and Comments Only" width="100%" /> |
+| **Kordel Unified Timeline & Auto-Translate (`/lounge`)** | **Clean Theater Viewer · Video + Translated Comments** |
+| <img src="docs/assets/live-04-lounge.png" alt="Kordel Unified Native Timeline Stream with Bidirectional Auto-Translation" width="100%" /> | <img src="docs/assets/live-05-lounge-player.png" alt="Kordel Built-in Clean Browser Viewer — Video and Translated Comments Only" width="100%" /> |
 | **Mobile Companion (`M3` QR Pairing)** | |
 | <img src="docs/assets/live-03-mobile.png" alt="Kordel Mobile Companion" width="320" /> | |
 
@@ -89,7 +90,7 @@ codesign --verify --deep --strict dist/Kordel.app
 ./kordel app
 ./kordel maru
 
-# Run all 18 deterministic graduation test suites (112/112 checks)
+# Run all 18 deterministic graduation test suites (114/114 checks)
 ./kordel test --skip-live-cli
 ```
 

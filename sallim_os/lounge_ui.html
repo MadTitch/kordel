@@ -12,10 +12,12 @@
   --subtle:#F4F4F5;
   --subsurface:#FAFAFA;
   --ink:#09090B;
+  --body:#18181B;
   --muted:#52525B;
   --faint:#71717A;
   --border:#E4E4E7;
   --border-strong:#D4D4D8;
+  --accent:#2563EB;
   --progress:#E11D48;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
 }
@@ -34,8 +36,8 @@ html,body{
   border-bottom:1px solid var(--border);
 }
 .topbar-inner{
-  max-width:920px;margin:0 auto;padding:12px 24px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  max-width:940px;margin:0 auto;padding:10px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
 body.theater-active .topbar-inner{max-width:1160px}
 .back{
@@ -44,73 +46,140 @@ body.theater-active .topbar-inner{max-width:1160px}
   border:0;background:transparent;cursor:pointer;padding:4px 0;font-family:inherit;
 }
 .back:hover{color:var(--ink)}
-.topbar-right{display:flex;align-items:center;gap:8px}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .clean-badge{
   display:inline-flex;align-items:center;gap:6px;
-  font-size:12px;font-weight:500;color:var(--ink);
+  font-size:12px;font-weight:550;color:var(--ink);
   background:var(--subtle);border:1px solid var(--border);
   padding:4px 10px;border-radius:999px;
 }
+.lang-switch{
+  display:inline-flex;align-items:center;gap:2px;
+  background:var(--subtle);border:1px solid var(--border);
+  border-radius:999px;padding:2px;
+}
+.lang-label{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11.5px;font-weight:600;color:var(--muted);
+  padding:0 8px 0 9px;white-space:nowrap;
+}
+.lang-btn{
+  border:0;background:transparent;color:var(--muted);
+  font:inherit;font-size:11.5px;font-weight:600;
+  padding:4px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  transition:background 0.12s ease,color 0.12s ease;
+}
+.lang-btn:hover{color:var(--ink)}
+.lang-btn.on{background:var(--ink);color:#FFFFFF}
 .nav-btn{
   border:1px solid var(--border);background:var(--sheet);color:var(--ink);
-  font:inherit;font-size:12.5px;font-weight:500;padding:5px 12px;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:12px;font-weight:550;padding:5px 12px;border-radius:999px;cursor:pointer;
 }
 .nav-btn:hover{background:var(--subtle)}
 
-/* ── Feed List Mode ── */
-.feed-shell{max-width:920px;margin:0 auto;padding:22px 24px 72px}
-.feed-shell[hidden]{display:none}
-h1{font-size:24px;font-weight:750;letter-spacing:-0.025em;margin:0 0 4px;color:var(--ink)}
-.lead{margin:0 0 18px;color:var(--muted);font-size:13.5px}
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+/* ── Main Unified Stream Shell ── */
+.feed-shell{max-width:940px;margin:0 auto;padding:18px 24px 72px}
+.head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:23px;font-weight:750;letter-spacing:-0.025em;margin:0 0 3px;color:var(--ink)}
+.lead{margin:0;color:var(--muted);font-size:13px}
+.stream-stat{
+  font-size:12px;color:var(--faint);
+  background:var(--subsurface);border:1px solid var(--border);
+  padding:4px 10px;border-radius:999px;white-space:nowrap;
+}
+
+.filter-wrap{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.filters{display:flex;gap:7px;flex-wrap:wrap}
 .filter-pill{
   border:1px solid var(--border);background:var(--sheet);color:var(--muted);
-  font:inherit;font-size:12.5px;font-weight:500;padding:5px 13px;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:12.5px;font-weight:550;padding:5px 12px;border-radius:999px;cursor:pointer;
 }
 .filter-pill:hover{color:var(--ink);border-color:var(--border-strong)}
 .filter-pill.on{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
 
-section{margin-top:28px}
-section:first-of-type{margin-top:0}
-.sec-head{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;
-}
-.sec-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.015em;color:var(--ink)}
-.sec-head span{font-size:12px;color:var(--faint)}
-
-.feed{
-  background:var(--sheet);border:1px solid var(--border);border-radius:14px;overflow:hidden;
+/* ── Native Timeline Stream Cards (Pure White #FFFFFF) ── */
+.stream-list{display:flex;flex-direction:column;gap:14px}
+.stream-card{
+  background:var(--sheet);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:15px 18px 14px;
   box-shadow:0 1px 2px rgba(9,9,11,0.03);
+  transition:border-color 0.14s ease;
 }
-.item{
-  padding:14px 16px;display:flex;align-items:center;gap:16px;
-  transition:background 0.12s ease;
-}
-.item:hover{background:var(--subsurface)}
-.item + .item{border-top:1px solid var(--border)}
+.stream-card:hover{border-color:var(--border-strong)}
 
-/* ── 16:9 Thumbnail Card (176px x 99px) ── */
-.thumb-wrap{
-  position:relative;flex:none;width:176px;height:99px;
-  border-radius:8px;border:1px solid var(--border);
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:9px;
+}
+.card-head-left{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.card-head-right{display:flex;align-items:center;gap:8px;flex:none}
+
+.plat-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:700;letter-spacing:-0.01em;
+  color:var(--ink);background:var(--subtle);border:1px solid var(--border);
+  padding:2px 8px;border-radius:999px;white-space:nowrap;
+}
+.plat-pill.dark{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+.card-author{font-size:12.5px;font-weight:650;color:var(--ink)}
+.meta-sep{color:var(--border-strong);font-size:12px}
+.reason-chip{
+  font-size:11px;font-weight:550;color:var(--muted);
+  background:var(--subsurface);border:1px solid var(--border);
+  padding:1.5px 8px;border-radius:999px;
+}
+.tr-toggle{
+  display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--border);background:var(--subsurface);color:var(--ink);
+  font:inherit;font-size:11px;font-weight:600;
+  padding:2.5px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;
+}
+.tr-toggle:hover{background:var(--subtle);border-color:var(--border-strong)}
+.tr-toggle.showing-orig{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+.card-time{font-size:11.5px;color:var(--faint);white-space:nowrap}
+
+.card-main-grid{
+  display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px;align-items:start;
+}
+.card-main-grid.no-media{grid-template-columns:minmax(0,1fr)}
+.card-main-grid.inline-expanded{grid-template-columns:minmax(0,1fr)}
+.card-copy{min-width:0}
+.card-title{
+  margin:0 0 6px;font-size:16px;font-weight:720;letter-spacing:-0.02em;
+  color:var(--ink);line-height:1.38;cursor:pointer;
+}
+.card-title:hover{text-decoration:underline;text-underline-offset:3px}
+.card-paras{display:flex;flex-direction:column;gap:6px}
+.card-paras p{margin:0;font-size:13.5px;color:var(--body);line-height:1.6}
+
+/* ── 16:9 Media & Inline Video Frame ── */
+.card-media{
+  position:relative;width:240px;aspect-ratio:16/9;
+  border-radius:10px;border:1px solid var(--border);
   overflow:hidden;background:#09090B;cursor:pointer;
 }
-.thumb-img{
-  width:100%;height:100%;object-fit:cover;display:block;
-  transition:transform 0.18s ease;
+.card-main-grid.inline-expanded .card-media{
+  width:100%;max-width:680px;margin-top:8px;
 }
-.thumb-wrap:hover .thumb-img{transform:scale(1.03)}
+.card-media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.18s ease}
+.card-media:hover img{transform:scale(1.025)}
+.card-media iframe{width:100%;height:100%;border:0;display:block;background:#09090B}
 .thumb-play{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:34px;height:34px;border-radius:999px;
-  background:rgba(9,9,11,0.68);border:1px solid rgba(255,255,255,0.28);
+  width:38px;height:38px;border-radius:999px;
+  background:rgba(9,9,11,0.72);border:1px solid rgba(255,255,255,0.36);
   display:flex;align-items:center;justify-content:center;
-  color:#FFFFFF;opacity:0.9;transition:transform 0.15s ease,background 0.15s ease;
+  color:#FFFFFF;transition:transform 0.14s ease,background 0.14s ease;
 }
-.thumb-wrap:hover .thumb-play{transform:translate(-50%,-50%) scale(1.07);background:rgba(9,9,11,0.88)}
+.card-media:hover .thumb-play{transform:translate(-50%,-50%) scale(1.07);background:rgba(9,9,11,0.92)}
 .thumb-dur{
-  position:absolute;right:6px;bottom:7px;
-  background:rgba(9,9,11,0.86);color:#FFFFFF;
+  position:absolute;right:7px;bottom:8px;
+  background:rgba(9,9,11,0.88);color:#FFFFFF;
   font-size:10.5px;font-weight:650;line-height:1.2;
   padding:2px 6px;border-radius:4px;letter-spacing:-0.01em;
 }
@@ -118,50 +187,81 @@ section:first-of-type{margin-top:0}
   position:absolute;left:0;right:0;bottom:0;height:3.5px;
   background:rgba(255,255,255,0.28);
 }
-.thumb-prog-fill{
-  height:100%;background:var(--progress);
-}
+.thumb-prog-fill{height:100%;background:var(--progress)}
 
-.item-main{min-width:0;flex:1}
-.plat-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;font-size:12px;color:var(--muted)}
-.plat-tag{
-  font-size:11px;font-weight:650;color:var(--ink);background:var(--subtle);
-  padding:1.5px 8px;border-radius:999px;border:1px solid var(--border);
+/* ── Inline Comments Box (#FAFAFA) ── */
+.card-comments{
+  margin-top:11px;
+  background:var(--subsurface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:10px 13px;
 }
-.meta-dot{color:var(--border-strong)}
-.meta-cmt{display:inline-flex;align-items:center;gap:4px;color:var(--faint);font-size:11.5px}
-.meta-prog{
-  font-size:11px;font-weight:600;color:var(--ink);
-  background:var(--subtle);padding:1px 7px;border-radius:999px;
+.inline-cmt-list{display:flex;flex-direction:column;gap:7px}
+.inline-cmt{
+  font-size:12.5px;line-height:1.5;color:var(--body);
 }
-.item-title{
-  margin:0;font-size:15px;font-weight:650;color:var(--ink);line-height:1.4;
-  cursor:pointer;display:inline-block;
+.inline-cmt + .inline-cmt{
+  padding-top:7px;border-top:1px solid var(--border);
 }
-.item-title:hover{text-decoration:underline;text-underline-offset:3px}
-.item-sum{
-  margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.5;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+.inline-cmt-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;
 }
-.item-reason{margin:5px 0 0;font-size:11.5px;color:var(--faint)}
-.item-act{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.inline-cmt-who{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--faint)}
+.inline-cmt-who strong{color:var(--ink);font-weight:650}
+.cmt-tr-tag{
+  font-size:10px;font-weight:600;color:var(--muted);
+  background:var(--sheet);border:1px solid var(--border);
+  padding:0.5px 6px;border-radius:999px;
+}
+.inline-cmt-likes{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;
+}
+.inline-cmt-text{margin:0;color:var(--body)}
+.inline-reply-box{
+  margin-top:6px;padding:7px 10px;
+  background:var(--sheet);border:1px solid var(--border);border-radius:8px;
+  display:flex;flex-direction:column;gap:5px;
+}
+.inline-reply{font-size:12px;color:var(--muted);line-height:1.48}
+.inline-reply strong{color:var(--ink);font-weight:650;margin-right:6px}
+
+.card-foot{
+  margin-top:9px;padding-top:8px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.card-foot-left,.card-foot-right{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.link-btn{
+  border:0;background:transparent;padding:2px 0;color:var(--muted);
+  font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.link-btn:hover{color:var(--ink)}
+
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  font:inherit;font-size:12.5px;font-weight:550;text-decoration:none;
-  padding:6px 12px;border-radius:8px;border:1px solid var(--border-strong);
+  font:inherit;font-size:12px;font-weight:580;text-decoration:none;
+  padding:5px 11px;border-radius:8px;border:1px solid var(--border-strong);
   background:var(--sheet);color:var(--ink);cursor:pointer;white-space:nowrap;
 }
 .btn:hover{background:var(--subtle)}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
 .btn.primary:hover{background:#27272A}
-.btn.subtle-sm{font-size:12px;padding:5px 10px;border-color:var(--border);color:var(--muted)}
+.btn.subtle-sm{font-size:11.5px;padding:4px 9px;border-color:var(--border);color:var(--muted)}
 .btn.subtle-sm:hover{color:var(--ink);background:var(--subtle)}
+
+/* ── Optional 3-Section View ── */
+.sections-shell section{margin-top:24px}
+.sections-shell section:first-of-type{margin-top:0}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:9px}
+.sec-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.015em;color:var(--ink)}
+.sec-head span{font-size:12px;color:var(--faint)}
 
 .prefs-drawer{
   background:var(--subsurface);border:1px solid var(--border);border-radius:14px;
-  padding:16px 18px;margin-bottom:22px;
+  padding:15px 18px;margin-bottom:18px;
 }
-.prefs-drawer[hidden]{display:none}
 .prefs-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .prefs-row input,.prefs-row select{
   font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--border-strong);
@@ -169,12 +269,9 @@ section:first-of-type{margin-top:0}
 }
 
 /* ── Built-in Distraction-Free Clean Theater Viewer (Video + Comments ONLY) ── */
-.theater-shell{
-  max-width:1160px;margin:0 auto;padding:20px 24px 56px;
-}
-.theater-shell[hidden]{display:none}
+.theater-shell{max-width:1160px;margin:0 auto;padding:20px 24px 56px}
 .theater-grid{
-  display:grid;grid-template-columns:minmax(0,1.58fr) minmax(320px,1fr);gap:24px;align-items:start;
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:24px;align-items:start;
 }
 .player-col{min-width:0}
 .stage-box{
@@ -198,13 +295,9 @@ section:first-of-type{margin-top:0}
   background:linear-gradient(to top, rgba(9,9,11,0.88), rgba(9,9,11,0));
   color:#FFFFFF;display:flex;flex-direction:column;gap:8px;
 }
-.stage-scrubber{
-  width:100%;height:4px;border-radius:999px;background:rgba(255,255,255,0.28);overflow:hidden;
-}
+.stage-scrubber{width:100%;height:4px;border-radius:999px;background:rgba(255,255,255,0.28);overflow:hidden}
 .stage-scrubber-fill{height:100%;background:var(--progress);border-radius:999px}
-.stage-ctrl-row{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;
-}
+.stage-ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}
 .stage-ctrl-left,.stage-ctrl-right{display:flex;align-items:center;gap:10px}
 .stage-pill{
   font-size:11px;font-weight:600;color:#FFFFFF;
@@ -214,49 +307,42 @@ section:first-of-type{margin-top:0}
 
 .video-meta-bar{
   margin-top:14px;padding:12px 0;border-bottom:1px solid var(--border);
-  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
 }
-.video-meta-line{
-  min-width:0;flex:1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
-}
-.video-meta-title{
-  margin:0;font-size:17px;font-weight:750;letter-spacing:-0.02em;color:var(--ink);
-}
-.video-meta-sub{font-size:13px;color:var(--muted);white-space:nowrap}
-.video-meta-links{display:flex;align-items:center;gap:8px;flex:none}
-.video-summary-clean{
-  margin:12px 0 0;font-size:13.5px;color:var(--muted);line-height:1.6;
-}
+.video-meta-line{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.video-meta-title{margin:0;font-size:18px;font-weight:750;letter-spacing:-0.02em;color:var(--ink)}
+.video-meta-sub{font-size:12.5px;color:var(--muted)}
+.video-meta-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.video-body-paras{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.video-body-paras p{margin:0;font-size:13.5px;color:var(--body);line-height:1.65}
 .clean-shield-bar{
   margin-top:14px;padding:10px 14px;
   background:var(--subsurface);border:1px solid var(--border);border-radius:10px;
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   font-size:12px;color:var(--muted);
 }
-.clean-shield-left{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:550}
+.clean-shield-left{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:580}
 
-/* ── Clean Comments Stream Column ── */
 .comments-panel{
-  background:var(--sheet);border:1px solid var(--border);border-radius:14px;
-  overflow:hidden;
+  background:var(--sheet);border:1px solid var(--border);border-radius:14px;overflow:hidden;
 }
 .comments-head{
-  padding:14px 16px;border-bottom:1px solid var(--border);
+  padding:13px 16px;border-bottom:1px solid var(--border);
   display:flex;align-items:center;justify-content:space-between;gap:8px;
 }
 .comments-head h3{margin:0;font-size:14.5px;font-weight:700;color:var(--ink)}
 .comments-stat{font-size:11.5px;color:var(--faint)}
-.comments-list{max-height:580px;overflow-y:auto}
-.cmt-card{padding:14px 16px}
+.comments-list{max-height:600px;overflow-y:auto}
+.cmt-card{padding:13px 16px}
 .cmt-card + .cmt-card{border-top:1px solid var(--border)}
 .cmt-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
-.cmt-author-wrap{display:flex;align-items:center;gap:7px;min-width:0}
+.cmt-author-wrap{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
 .cmt-avatar{
   width:22px;height:22px;border-radius:999px;background:var(--subtle);
   border:1px solid var(--border);color:var(--ink);
   font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;
 }
-.cmt-author{font-size:12.5px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmt-author{font-size:12.5px;font-weight:650;color:var(--ink)}
 .cmt-time{font-size:11.5px;color:var(--faint)}
 .cmt-likes{
   display:inline-flex;align-items:center;gap:4px;
@@ -268,7 +354,6 @@ section:first-of-type{margin-top:0}
 .reply-toggle{
   margin-top:8px;border:0;background:transparent;padding:0;
   font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;
-  display:inline-flex;align-items:center;gap:4px;
 }
 .reply-toggle:hover{color:var(--ink)}
 .reply-list{
@@ -276,7 +361,6 @@ section:first-of-type{margin-top:0}
   background:var(--subsurface);border:1px solid var(--border);border-radius:10px;
   display:flex;flex-direction:column;gap:8px;
 }
-.reply-list[hidden]{display:none}
 .reply-item{font-size:12.5px;line-height:1.5}
 .reply-meta{display:flex;align-items:center;gap:8px;margin-bottom:2px;font-size:11.5px;color:var(--faint)}
 .reply-meta strong{color:var(--ink);font-weight:650}
@@ -285,10 +369,9 @@ section:first-of-type{margin-top:0}
   .theater-grid{grid-template-columns:1fr}
   .comments-list{max-height:none}
 }
-@media (max-width: 680px){
-  .item{flex-direction:column;align-items:stretch}
-  .thumb-wrap{width:100%;height:auto;aspect-ratio:16/9}
-  .item-act{flex-direction:row;align-items:center;justify-content:flex-start}
+@media (max-width: 720px){
+  .card-main-grid{grid-template-columns:1fr}
+  .card-media{width:100%}
 }
 </style>
 </head>
@@ -297,44 +380,57 @@ section:first-of-type{margin-top:0}
     <div class="topbar-inner">
       <a class="back" id="navBackHome" href="/">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        <span>코델로 돌아가기</span>
+        <span id="txtBackHome">코델로 돌아가기</span>
       </a>
       <button type="button" class="back" id="navBackList" hidden>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        <span>라운지 목록으로</span>
+        <span id="txtBackList">라운지 스트림으로</span>
       </button>
       <div class="topbar-right">
         <span class="clean-badge" id="cleanModeBadge" hidden>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>클린 브라우저 · 영상 + 댓글만</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span id="txtCleanBadge">클린 뷰어 · 영상 + 번역 댓글만</span>
         </span>
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="자동 번역 언어 전환">
+          <span class="lang-label">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span id="txtAutoTrLabel">자동 번역</span>
+          </span>
+          <button type="button" class="lang-btn on" data-lang="ko" id="btnLangKo">한국어</button>
+          <button type="button" class="lang-btn" data-lang="en" id="btnLangEn">English</button>
+        </div>
         <button type="button" class="nav-btn" id="btnTogglePrefs">관심사 · 채널 추가</button>
       </div>
     </div>
   </header>
 
-  <!-- 1. 라운지 썸네일 목록 -->
+  <!-- 1. 단일 네이티브 타임라인 스트림 (기본) & 섹션별 보기 -->
   <main class="feed-shell" id="feedShell">
-    <h1>라운지</h1>
-    <p class="lead">유튜브 · 넷플릭스 · 티빙 · SNS · 커뮤니티를 16:9 썸네일로 한눈에 훑고, 클릭하면 광고·추천 없이 딱 영상과 댓글만 봅니다.</p>
+    <div class="head-row">
+      <div>
+        <h1 id="txtLoungeTitle">라운지</h1>
+        <p class="lead" id="txtLoungeLead">Threads · 디시인사이드 · X · YouTube · Reddit · TVING 본문과 댓글을 광고 없이 한 타임라인으로 읽고, 내 언어로 자동 번역합니다.</p>
+      </div>
+      <span class="stream-stat" id="streamStat">통합 스트림 · 자동 번역 활성</span>
+    </div>
 
     <div class="prefs-drawer" id="prefsDrawer" hidden>
-      <div style="font-size:13px;font-weight:650">관심사 태그 (쉼표로 구분)</div>
+      <div style="font-size:13px;font-weight:650" id="txtPrefInterests">관심사 태그 (쉼표로 구분)</div>
       <div class="prefs-row">
-        <input type="text" id="interestsInput" style="flex:1;min-width:220px" placeholder="AI, macOS, 디자인, 여행">
+        <input type="text" id="interestsInput" style="flex:1;min-width:220px" placeholder="로컬 AI, 맥 앱, 디자인, 여행">
         <button type="button" class="btn primary" id="btnSaveInterests">저장</button>
       </div>
-      <div style="font-size:13px;font-weight:650;margin-top:14px">자주 보는 채널 · 작품 추가</div>
+      <div style="font-size:13px;font-weight:650;margin-top:14px" id="txtPrefAddFav">자주 보는 채널 · 작품 추가</div>
       <div class="prefs-row">
         <select id="favPlat">
-          <option value="youtube">YouTube</option>
-          <option value="netflix">Netflix</option>
-          <option value="tving">TVING</option>
           <option value="threads">Threads</option>
-          <option value="instagram">Instagram</option>
-          <option value="tiktok">TikTok</option>
+          <option value="dcinside">디시인사이드</option>
+          <option value="x">X</option>
+          <option value="youtube">YouTube</option>
           <option value="reddit">Reddit</option>
           <option value="hackernews">Hacker News</option>
+          <option value="tving">TVING</option>
+          <option value="netflix">Netflix</option>
         </select>
         <input type="text" id="favTitle" style="flex:1;min-width:180px" placeholder="제목 또는 채널명">
         <input type="url" id="favUrl" style="flex:1;min-width:180px" placeholder="https://...">
@@ -342,31 +438,38 @@ section:first-of-type{margin-top:0}
       </div>
     </div>
 
-    <div class="filters" id="filterBar">
-      <button type="button" class="filter-pill on" data-cat="all">전체</button>
-      <button type="button" class="filter-pill" data-cat="video">YouTube</button>
-      <button type="button" class="filter-pill" data-cat="ott">Netflix · TVING</button>
-      <button type="button" class="filter-pill" data-cat="sns">SNS</button>
-      <button type="button" class="filter-pill" data-cat="community">커뮤니티</button>
+    <div class="filter-wrap">
+      <div class="filters" id="filterBar">
+        <button type="button" class="filter-pill on" data-cat="all" id="pillAll">통합 스트림</button>
+        <button type="button" class="filter-pill" data-cat="sns" id="pillSns">Threads · X</button>
+        <button type="button" class="filter-pill" data-cat="community" id="pillComm">디시 · 레딧 · HN</button>
+        <button type="button" class="filter-pill" data-cat="video" id="pillVideo">YouTube</button>
+        <button type="button" class="filter-pill" data-cat="ott" id="pillOtt">TVING · Netflix</button>
+      </div>
+      <button type="button" class="filter-pill" id="btnViewMode">섹션별 보기</button>
     </div>
 
-    <section>
-      <div class="sec-head"><h2>자주 보는 것</h2><span>내 채널 · 이어 보기</span></div>
-      <div class="feed" id="secFavorites"></div>
-    </section>
+    <!-- 기본: 단일 네이티브 인터리빙 타임라인 스트림 -->
+    <div class="stream-list" id="unifiedStream"></div>
 
-    <section>
-      <div class="sec-head"><h2>맞춤 추천</h2><span>낚시·중복을 거른 최대 5선</span></div>
-      <div class="feed" id="secForYou"></div>
-    </section>
-
-    <section>
-      <div class="sec-head"><h2>실시간 인기</h2><span>지금 많이 보는 화제작·토픽</span></div>
-      <div class="feed" id="secTrending"></div>
-    </section>
+    <!-- 선택: 3단 섹션별 보기 (자주 보는 것 · 맞춤 추천 · 실시간 인기) -->
+    <div class="sections-shell" id="sectionsShell" hidden>
+      <section>
+        <div class="sec-head"><h2 id="txtSecFav">자주 보는 것</h2><span id="txtSecFavSub">내 채널 · 이어 보기</span></div>
+        <div class="stream-list" id="secFavorites"></div>
+      </section>
+      <section>
+        <div class="sec-head"><h2 id="txtSecForYou">맞춤 추천</h2><span id="txtSecForYouSub">낚시·중복을 거른 최대 5선</span></div>
+        <div class="stream-list" id="secForYou"></div>
+      </section>
+      <section>
+        <div class="sec-head"><h2 id="txtSecTrend">실시간 인기</h2><span id="txtSecTrendSub">지금 많이 보는 화제작·토픽</span></div>
+        <div class="stream-list" id="secTrending"></div>
+      </section>
+    </div>
   </main>
 
-  <!-- 2. 내장 클린 브라우저 뷰어 (잡다한 요소 0% · 딱 영상 + 댓글만) -->
+  <!-- 2. 내장 클린 브라우저 뷰어 (잡다한 요소 0% · 딱 영상 + 번역 댓글만) -->
   <section class="theater-shell" id="theaterShell" hidden aria-label="내장 클린 뷰어">
     <div class="theater-grid">
       <div class="player-col">
@@ -380,12 +483,12 @@ section:first-of-type{margin-top:0}
           <div class="video-meta-links" id="viewerLinks"></div>
         </div>
 
-        <p class="video-summary-clean" id="viewerSummary"></p>
+        <div class="video-body-paras" id="viewerBodyParas"></div>
 
         <div class="clean-shield-bar" id="cleanShieldBar">
           <div class="clean-shield-left">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>추천 사이드바 · 쇼츠 · 광고 · 자동 다음 영상 100% 차단됨</span>
+            <span id="txtShieldTitle">추천 사이드바 · 쇼츠 · 광고 · 자동 다음 영상 100% 차단됨</span>
           </div>
           <span id="viewerShieldStats">영상 + 댓글만 표시</span>
         </div>
@@ -404,15 +507,141 @@ section:first-of-type{margin-top:0}
 <script>
 "use strict";
 const CSRF = __CSRF__;
+const urlParams = new URLSearchParams(window.location.search);
 let CAT = "all";
+let VIEW_MODE = "stream"; // "stream" | "sections"
+let LANG = (urlParams.get("lang") || "auto").toLowerCase();
+let RESOLVED_LANG = LANG === "en" ? "en" : "ko";
 let CURRENT_VIEW = null;
+let VIEWER_SHOW_ORIG = false;
+const CARD_ORIG_MAP = new Map();
+const CARD_EXPAND_CMTS = new Map();
 const $ = id => document.getElementById(id);
 
-const SVG_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+const SVG_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 const SVG_PLAY_LG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
-const SVG_COMMENT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+const SVG_GLOBE = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 const SVG_UP = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
-const SVG_EXT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+const SVG_EXT = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+const SVG_EXPAND = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+
+const UI_STR = {
+  ko: {
+    backHome: "코델로 돌아가기",
+    backList: "라운지 스트림으로",
+    cleanBadge: "클린 뷰어 · 영상 + 번역 댓글만",
+    autoTr: "자동 번역",
+    prefsBtn: "관심사 · 채널 추가",
+    title: "라운지",
+    lead: "Threads · 디시인사이드 · X · YouTube · Reddit · TVING 본문과 댓글을 광고 없이 한 타임라인으로 읽고, 내 언어로 자동 번역합니다.",
+    pillAll: "통합 스트림",
+    pillSns: "Threads · X",
+    pillComm: "디시 · 레딧 · HN",
+    pillVideo: "YouTube",
+    pillOtt: "TVING · Netflix",
+    viewSections: "섹션별 보기",
+    viewStream: "통합 스트림으로",
+    secFav: "자주 보는 것",
+    secFavSub: "내 채널 · 이어 보기",
+    secForYou: "맞춤 추천",
+    secForYouSub: "낚시·중복을 거른 최대 5선",
+    secTrend: "실시간 인기",
+    secTrendSub: "지금 많이 보는 화제작·토픽",
+    showOrig: "한국어로 자동 번역됨 · 원문 보기",
+    showTrans: "원문 표시 중 · 번역 보기",
+    cmtAutoTag: "자동 번역",
+    cmtShowAll: n => `댓글 ${n}개 모두 보기`,
+    cmtCollapse: "댓글 접기",
+    inlinePlay: "카드 내 재생",
+    theaterBtn: "클린 시어터 뷰",
+    ottPreview: "내장 예고편+댓글",
+    ottOpen: "공식 앱 이어보기",
+    openOrig: "원본 열기",
+    watchingPct: p => `${p}% 시청 중`,
+    shieldTitle: "추천 사이드바 · 쇼츠 · 광고 · 자동 다음 영상 100% 차단됨",
+    backBtn: "목록으로",
+    commentsTitle: n => `댓글 ${n}`,
+    spamBlocked: n => (n > 0 ? `광고·스팸 ${n}건 차단됨` : "광고·스팸 필터 적용됨"),
+    shieldStats: (b, t) => `추천 0건 · 쇼츠 0건 · 스팸 ${b}건 차단${t > 0 ? ` · 댓글 ${t}개 자동 번역` : ""}`,
+    replyShow: n => `답글 ${n}개 보기`,
+    replyHide: n => `답글 ${n}개 접기`,
+    likeWord: "공감",
+    statSummary: (n, tp, tc) => `통합 ${n}건 · 글 ${tp}건 · 댓글 ${tc}건 한국어 자동 번역`,
+  },
+  en: {
+    backHome: "Back to Kordel",
+    backList: "Back to Lounge Stream",
+    cleanBadge: "Clean Viewer · Video + Translated Comments",
+    autoTr: "Auto-Translate",
+    prefsBtn: "Interests · Channels",
+    title: "Lounge",
+    lead: "Read Threads, DCInside, X, YouTube, Reddit, and TVING in one ad-free pure-white timeline with automatic post & comment translation.",
+    pillAll: "Unified Stream",
+    pillSns: "Threads · X",
+    pillComm: "DCInside · Reddit · HN",
+    pillVideo: "YouTube",
+    pillOtt: "TVING · Netflix",
+    viewSections: "Grouped Sections",
+    viewStream: "Unified Stream",
+    secFav: "Favorites",
+    secFavSub: "Followed · Continue Watching",
+    secForYou: "Picked for You",
+    secForYouSub: "Up to 5 anti-clickbait picks",
+    secTrend: "Trending Now",
+    secTrendSub: "Hot topics & shows right now",
+    showOrig: "Translated to English · Show original",
+    showTrans: "Showing original · Show English",
+    cmtAutoTag: "Translated",
+    cmtShowAll: n => `Show all ${n} comments`,
+    cmtCollapse: "Collapse comments",
+    inlinePlay: "Play Inline",
+    theaterBtn: "Clean Theater View",
+    ottPreview: "Preview + Comments",
+    ottOpen: "Continue in App",
+    openOrig: "Original",
+    watchingPct: p => `${p}% watched`,
+    shieldTitle: "Recommendation sidebars · Shorts · Ads · Autoplay 100% blocked",
+    backBtn: "Back",
+    commentsTitle: n => `Comments ${n}`,
+    spamBlocked: n => (n > 0 ? `${n} spam blocked` : "Spam filter active"),
+    shieldStats: (b, t) => `0 recs · 0 shorts · ${b} spam blocked${t > 0 ? ` · ${t} translated` : ""}`,
+    replyShow: n => `Show ${n} replies`,
+    replyHide: n => `Hide ${n} replies`,
+    likeWord: "likes",
+    statSummary: (n, tp, tc) => `${n} items · ${tp} posts & ${tc} comments auto-translated to English`,
+  },
+};
+
+function T() {
+  return UI_STR[RESOLVED_LANG === "en" ? "en" : "ko"];
+}
+
+function applyLocaleChrome() {
+  const t = T();
+  document.documentElement.lang = RESOLVED_LANG;
+  $("txtBackHome").textContent = t.backHome;
+  $("txtBackList").textContent = t.backList;
+  $("txtCleanBadge").textContent = t.cleanBadge;
+  $("txtAutoTrLabel").textContent = t.autoTr;
+  $("btnTogglePrefs").textContent = t.prefsBtn;
+  $("txtLoungeTitle").textContent = t.title;
+  $("txtLoungeLead").textContent = t.lead;
+  $("pillAll").textContent = t.pillAll;
+  $("pillSns").textContent = t.pillSns;
+  $("pillComm").textContent = t.pillComm;
+  $("pillVideo").textContent = t.pillVideo;
+  $("pillOtt").textContent = t.pillOtt;
+  $("btnViewMode").textContent = VIEW_MODE === "stream" ? t.viewSections : t.viewStream;
+  $("txtSecFav").textContent = t.secFav;
+  $("txtSecFavSub").textContent = t.secFavSub;
+  $("txtSecForYou").textContent = t.secForYou;
+  $("txtSecForYouSub").textContent = t.secForYouSub;
+  $("txtSecTrend").textContent = t.secTrend;
+  $("txtSecTrendSub").textContent = t.secTrendSub;
+  $("txtShieldTitle").textContent = t.shieldTitle;
+  $("btnLangKo").classList.toggle("on", RESOLVED_LANG === "ko");
+  $("btnLangEn").classList.toggle("on", RESOLVED_LANG === "en");
+}
 
 async function api(path, opts = {}) {
   const headers = { "X-Kordel-CSRF": CSRF, "X-Sallim-CSRF": CSRF, ...(opts.headers || {}) };
@@ -427,6 +656,7 @@ async function api(path, opts = {}) {
 
 function showListMode(pushHistory = true) {
   CURRENT_VIEW = null;
+  VIEWER_SHOW_ORIG = false;
   document.body.classList.remove("theater-active");
   $("theaterShell").hidden = true;
   $("stageBox").replaceChildren();
@@ -442,16 +672,15 @@ function showListMode(pushHistory = true) {
   }
 }
 
-function activateLiveIframe(player) {
-  if (!player.embed_url || !player.embed_url.startsWith("https://www.youtube-nocookie.com/embed/")) return;
-  const stage = $("stageBox");
-  stage.replaceChildren();
+function activateLiveIframeIn(container, embedUrl) {
+  if (!embedUrl || !embedUrl.startsWith("https://www.youtube-nocookie.com/embed/")) return;
+  container.replaceChildren();
   const iframe = document.createElement("iframe");
   iframe.className = "stage-frame";
-  iframe.src = player.embed_url + (player.embed_url.includes("?") ? "&" : "?") + "modestbranding=1&iv_load_policy=3";
+  iframe.src = embedUrl + (embedUrl.includes("?") ? "&" : "?") + "modestbranding=1&iv_load_policy=3";
   iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
   iframe.allowFullscreen = true;
-  stage.append(iframe);
+  container.append(iframe);
 }
 
 function renderStage(data) {
@@ -465,9 +694,7 @@ function renderStage(data) {
   img.alt = it.title;
   img.src = pl.thumbnail_url || pl.fallback_thumbnail_url;
   img.onerror = () => {
-    if (pl.fallback_thumbnail_url && img.src !== pl.fallback_thumbnail_url) {
-      img.src = pl.fallback_thumbnail_url;
-    }
+    if (pl.fallback_thumbnail_url && img.src !== pl.fallback_thumbnail_url) img.src = pl.fallback_thumbnail_url;
   };
   stage.append(img);
 
@@ -475,15 +702,14 @@ function renderStage(data) {
     const playBtn = document.createElement("button");
     playBtn.type = "button";
     playBtn.className = "stage-center-play";
-    playBtn.setAttribute("aria-label", "클린 플레이어 재생");
+    playBtn.setAttribute("aria-label", "Play");
     playBtn.innerHTML = SVG_PLAY_LG;
-    playBtn.onclick = () => activateLiveIframe(pl);
+    playBtn.onclick = () => activateLiveIframeIn(stage, pl.embed_url);
     stage.append(playBtn);
   }
 
   const ctrl = document.createElement("div");
   ctrl.className = "stage-controls";
-
   const pct = Number(pl.progress_pct || 0) > 0 ? Number(pl.progress_pct) : (pl.playable_inline ? 24 : 0);
   if (pct > 0 || pl.playable_inline) {
     const track = document.createElement("div");
@@ -501,7 +727,7 @@ function renderStage(data) {
   left.className = "stage-ctrl-left";
   const platBadge = document.createElement("span");
   platBadge.className = "stage-pill";
-  platBadge.textContent = it.platform_label;
+  platBadge.textContent = it.source_label || it.platform_label;
   const durTxt = document.createElement("span");
   durTxt.textContent = pl.duration_label || "";
   left.append(platBadge, durTxt);
@@ -510,30 +736,40 @@ function renderStage(data) {
   right.className = "stage-ctrl-right";
   const modePill = document.createElement("span");
   modePill.className = "stage-pill";
-  modePill.textContent = pl.drm_deeplink_only ? "공식 앱 DRM · 예고편 프리뷰" : "자동 다음 영상 OFF · 광고 차단";
+  modePill.textContent = pl.drm_deeplink_only
+    ? (RESOLVED_LANG === "en" ? "Official App DRM · Preview" : "공식 앱 DRM · 예고편 프리뷰")
+    : (RESOLVED_LANG === "en" ? "Autoplay OFF · Ad-Free" : "자동 다음 영상 OFF · 광고 차단");
   right.append(modePill);
   row.append(left, right);
   ctrl.append(row);
   stage.append(ctrl);
 }
 
-function renderComments(data) {
+function renderViewerBodyAndComments(data) {
+  const t = T();
+  const it = data.item;
+  const useOrig = VIEWER_SHOW_ORIG;
+  $("viewerTitle").textContent = useOrig ? (it.original_title || it.title) : it.title;
+  $("viewerSub").textContent = `${it.author || it.creator} · ${data.player.duration_label || it.source_label}`;
+
+  const bodyBox = $("viewerBodyParas");
+  bodyBox.replaceChildren();
+  const paras = useOrig ? (it.original_body_paragraphs || it.body_paragraphs || []) : (it.body_paragraphs || []);
+  for (const p of paras) {
+    const pe = document.createElement("p");
+    pe.textContent = p;
+    bodyBox.append(pe);
+  }
+
   const list = $("commentsList");
   list.replaceChildren();
   const cmts = data.comments || [];
   const stats = data.comment_stats || {};
-  $("commentsHeading").textContent = `댓글 ${cmts.length}`;
+  $("commentsHeading").textContent = t.commentsTitle(cmts.length);
   const blocked = Number(stats.blocked_spam || 0);
-  $("commentsStat").textContent = blocked > 0 ? `광고·스팸 ${blocked}건 차단됨` : "광고·스팸 필터 적용됨";
-  $("viewerShieldStats").textContent = `추천 0건 · 쇼츠 0건 · 스팸 댓글 ${blocked}건 차단`;
-
-  if (!cmts.length) {
-    const empty = document.createElement("div");
-    empty.className = "cmt-card";
-    empty.innerHTML = "<p class='cmt-body' style='color:#71717A'>표시할 댓글이 없습니다.</p>";
-    list.append(empty);
-    return;
-  }
+  const trCnt = Number(stats.translated_count || 0);
+  $("commentsStat").textContent = t.spamBlocked(blocked);
+  $("viewerShieldStats").textContent = t.shieldStats(blocked, trCnt);
 
   for (const c of cmts) {
     const card = document.createElement("div");
@@ -549,22 +785,26 @@ function renderComments(data) {
     av.textContent = (c.author || "U").replace(/^@|^u\//, "").slice(0, 1).toUpperCase();
     const author = document.createElement("span");
     author.className = "cmt-author";
-    author.textContent = c.author || "익명";
+    author.textContent = c.author || "anon";
     const tm = document.createElement("span");
     tm.className = "cmt-time";
     tm.textContent = c.time_label || "";
     aw.append(av, author, tm);
+    if (c.translated && !useOrig) {
+      const trTag = document.createElement("span");
+      trTag.className = "cmt-tr-tag";
+      trTag.textContent = t.cmtAutoTag;
+      aw.append(trTag);
+    }
 
     const likes = document.createElement("span");
     likes.className = "cmt-likes";
     likes.innerHTML = `${SVG_UP}<span>${Number(c.likes || 0).toLocaleString()}</span>`;
-
     top.append(aw, likes);
 
     const body = document.createElement("p");
     body.className = "cmt-body";
-    body.textContent = c.body || "";
-
+    body.textContent = useOrig ? (c.original_text || c.text || c.body) : (c.text || c.body);
     card.append(top, body);
 
     const replies = c.replies || [];
@@ -572,42 +812,44 @@ function renderComments(data) {
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "reply-toggle";
-      toggle.textContent = `답글 ${replies.length}개 보기`;
-
+      toggle.textContent = t.replyHide(replies.length);
       const repBox = document.createElement("div");
       repBox.className = "reply-list";
-      repBox.hidden = false;
-      toggle.textContent = `답글 ${replies.length}개 접기`;
       for (const r of replies) {
         const ri = document.createElement("div");
         ri.className = "reply-item";
         const rm = document.createElement("div");
         rm.className = "reply-meta";
         const rStrong = document.createElement("strong");
-        rStrong.textContent = r.author || "익명";
+        rStrong.textContent = r.author || "anon";
         const rTime = document.createElement("span");
-        rTime.textContent = `${r.time_label || ""} · 공감 ${Number(r.likes || 0)}`;
+        rTime.textContent = `${r.time_label || ""} · ${t.likeWord} ${Number(r.likes || 0)}`;
         rm.append(rStrong, rTime);
         const rBody = document.createElement("div");
-        rBody.textContent = r.body || "";
+        rBody.textContent = useOrig ? (r.original_text || r.text || r.body) : (r.text || r.body);
         ri.append(rm, rBody);
         repBox.append(ri);
       }
       toggle.onclick = () => {
         repBox.hidden = !repBox.hidden;
-        toggle.textContent = repBox.hidden ? `답글 ${replies.length}개 보기` : `답글 ${replies.length}개 접기`;
+        toggle.textContent = repBox.hidden ? t.replyShow(replies.length) : t.replyHide(replies.length);
       };
       card.append(toggle, repBox);
     }
-
     list.append(card);
   }
 }
 
 async function openCleanViewer(itemId, pushHistory = true) {
-  const data = await api(`/api/lounge/view/${encodeURIComponent(itemId)}`);
+  const data = await api(`/api/lounge/view/${encodeURIComponent(itemId)}?lang=${encodeURIComponent(LANG)}`);
   if (!data || !data.ok) return;
   CURRENT_VIEW = data;
+  VIEWER_SHOW_ORIG = false;
+  if (data.target_lang) {
+    RESOLVED_LANG = data.target_lang;
+    applyLocaleChrome();
+  }
+  const t = T();
   document.body.classList.add("theater-active");
   const it = data.item;
   const pl = data.player;
@@ -621,27 +863,37 @@ async function openCleanViewer(itemId, pushHistory = true) {
 
   renderStage(data);
 
-  $("viewerTitle").textContent = it.title;
-  $("viewerSub").textContent = `${it.creator} · ${pl.duration_label || it.platform_label}`;
-  $("viewerSummary").textContent = it.summary || "";
-
   const links = $("viewerLinks");
   links.replaceChildren();
+
+  const hasAnyTr = Boolean(it.translated || (data.comments || []).some(c => c.translated));
+  if (hasAnyTr) {
+    const origBtn = document.createElement("button");
+    origBtn.type = "button";
+    origBtn.className = "tr-toggle";
+    origBtn.innerHTML = `${SVG_GLOBE}<span>${t.showOrig}</span>`;
+    origBtn.onclick = () => {
+      VIEWER_SHOW_ORIG = !VIEWER_SHOW_ORIG;
+      origBtn.classList.toggle("showing-orig", VIEWER_SHOW_ORIG);
+      origBtn.innerHTML = `${SVG_GLOBE}<span>${VIEWER_SHOW_ORIG ? t.showTrans : t.showOrig}</span>`;
+      renderViewerBodyAndComments(CURRENT_VIEW);
+    };
+    links.append(origBtn);
+  }
 
   const backBtn = document.createElement("button");
   backBtn.type = "button";
   backBtn.className = "btn subtle-sm";
-  backBtn.textContent = "목록으로";
+  backBtn.textContent = t.backBtn;
   backBtn.onclick = () => showListMode(true);
   links.append(backBtn);
 
-  // Kordel.app 네이티브 WKWebView 내장 클린 브라우저가 연결된 경우
   const hasNativeBridge = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kordelBridge);
   if (hasNativeBridge && it.watch_deeplink && !pl.drm_deeplink_only) {
     const natBtn = document.createElement("button");
     natBtn.type = "button";
     natBtn.className = "btn subtle-sm";
-    natBtn.textContent = "내장 클린 브라우저";
+    natBtn.textContent = RESOLVED_LANG === "en" ? "Native Clean Browser" : "내장 클린 브라우저";
     natBtn.onclick = () => {
       window.webkit.messageHandlers.kordelBridge.postMessage({
         action: "openLoungeClean",
@@ -660,11 +912,11 @@ async function openCleanViewer(itemId, pushHistory = true) {
     ext.href = it.watch_deeplink;
     ext.target = "_blank";
     ext.rel = "noopener noreferrer";
-    ext.innerHTML = `<span>${it.category === "ott" ? "공식 앱 이어보기" : "원본 열기"}</span>${SVG_EXT}`;
+    ext.innerHTML = `<span>${it.category === "ott" ? t.ottOpen : t.openOrig}</span>${SVG_EXT}`;
     links.append(ext);
   }
 
-  renderComments(data);
+  renderViewerBodyAndComments(data);
 
   if (pushHistory && window.history && window.history.replaceState) {
     const u = new URL(window.location.href);
@@ -674,51 +926,117 @@ async function openCleanViewer(itemId, pushHistory = true) {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function renderList(elId, items) {
-  const box = $(elId);
-  box.replaceChildren();
-  if (!items || !items.length) {
-    const empty = document.createElement("div");
-    empty.className = "item";
-    empty.innerHTML = "<div class='item-sum'>표시할 항목이 없습니다.</div>";
-    box.append(empty);
-    return;
-  }
-  for (const it of items) {
-    const row = document.createElement("div");
-    row.className = "item";
+function buildStreamCard(it) {
+  const t = T();
+  const card = document.createElement("article");
+  card.className = "stream-card";
+  card.dataset.itemId = it.id;
+  card.dataset.platform = it.platform;
 
-    // ── 좌측 176x99 (16:9) 썸네일 + 재생 시간 배지 + 이어보기 진행바 ──
-    const thumbWrap = document.createElement("div");
-    thumbWrap.className = "thumb-wrap";
-    thumbWrap.onclick = () => openCleanViewer(it.id);
+  const showOrig = Boolean(CARD_ORIG_MAP.get(it.id));
+  const expandAll = Boolean(CARD_EXPAND_CMTS.get(it.id));
+  const hasAnyTr = Boolean(it.translated || (it.comments || []).some(c => c.translated));
+
+  // ── Header ──
+  const head = document.createElement("div");
+  head.className = "card-head";
+
+  const left = document.createElement("div");
+  left.className = "card-head-left";
+  const platPill = document.createElement("span");
+  platPill.className = "plat-pill" + (it.platform === "x" || it.platform === "youtube" ? " dark" : "");
+  platPill.textContent = it.source_label || it.platform_label;
+
+  const author = document.createElement("span");
+  author.className = "card-author";
+  author.textContent = it.author || it.creator || "";
+
+  left.append(platPill, author);
+
+  if (it.reason_tag) {
+    const rChip = document.createElement("span");
+    rChip.className = "reason-chip";
+    rChip.textContent = it.reason_tag;
+    left.append(rChip);
+  }
+  if (Number(it.progress_pct || 0) > 0) {
+    const pChip = document.createElement("span");
+    pChip.className = "reason-chip";
+    pChip.textContent = t.watchingPct(it.progress_pct);
+    left.append(pChip);
+  }
+
+  const right = document.createElement("div");
+  right.className = "card-head-right";
+  if (hasAnyTr) {
+    const trBtn = document.createElement("button");
+    trBtn.type = "button";
+    trBtn.className = "tr-toggle" + (showOrig ? " showing-orig" : "");
+    trBtn.innerHTML = `${SVG_GLOBE}<span>${showOrig ? t.showTrans : t.showOrig}</span>`;
+    trBtn.onclick = () => {
+      CARD_ORIG_MAP.set(it.id, !showOrig);
+      card.replaceWith(buildStreamCard(it));
+    };
+    right.append(trBtn);
+  }
+  const tm = document.createElement("span");
+  tm.className = "card-time";
+  tm.textContent = it.time_label || "";
+  right.append(tm);
+  head.append(left, right);
+  card.append(head);
+
+  // ── Body + 16:9 Media Grid ──
+  const grid = document.createElement("div");
+  const hasMedia = Boolean(it.thumbnail_url || it.fallback_thumbnail_url);
+  grid.className = "card-main-grid" + (hasMedia ? "" : " no-media");
+
+  const copy = document.createElement("div");
+  copy.className = "card-copy";
+
+  const titleEl = document.createElement("h3");
+  titleEl.className = "card-title";
+  titleEl.textContent = showOrig ? (it.original_title || it.title) : it.title;
+  titleEl.onclick = () => openCleanViewer(it.id);
+  copy.append(titleEl);
+
+  const parasWrap = document.createElement("div");
+  parasWrap.className = "card-paras";
+  const paras = showOrig ? (it.original_body_paragraphs || it.body_paragraphs || []) : (it.body_paragraphs || []);
+  for (const p of paras) {
+    const pe = document.createElement("p");
+    pe.textContent = p;
+    parasWrap.append(pe);
+  }
+  copy.append(parasWrap);
+  grid.append(copy);
+
+  if (hasMedia) {
+    const media = document.createElement("div");
+    media.className = "card-media";
+    const isInlineVideo = Boolean(it.video_embed_url && it.category === "video");
 
     const img = document.createElement("img");
-    img.className = "thumb-img";
     img.loading = "lazy";
     img.alt = it.title;
     img.src = it.thumbnail_url || it.fallback_thumbnail_url;
     img.onerror = () => {
-      if (it.fallback_thumbnail_url && img.src !== it.fallback_thumbnail_url) {
-        img.src = it.fallback_thumbnail_url;
-      }
+      if (it.fallback_thumbnail_url && img.src !== it.fallback_thumbnail_url) img.src = it.fallback_thumbnail_url;
     };
-    thumbWrap.append(img);
+    media.append(img);
 
-    if (it.category === "video" || it.category === "ott" || it.embed_url) {
-      const playIcon = document.createElement("span");
-      playIcon.className = "thumb-play";
-      playIcon.innerHTML = SVG_PLAY;
-      thumbWrap.append(playIcon);
+    if (it.category === "video" || it.category === "ott" || it.video_embed_url) {
+      const play = document.createElement("span");
+      play.className = "thumb-play";
+      play.innerHTML = SVG_PLAY;
+      media.append(play);
     }
-
-    if (it.duration_label) {
+    if (it.duration_badge || it.duration_label) {
       const dur = document.createElement("span");
       dur.className = "thumb-dur";
-      dur.textContent = it.duration_label;
-      thumbWrap.append(dur);
+      dur.textContent = it.duration_badge || it.duration_label;
+      media.append(dur);
     }
-
     if (Number(it.progress_pct || 0) > 0) {
       const track = document.createElement("div");
       track.className = "thumb-prog-track";
@@ -726,94 +1044,217 @@ function renderList(elId, items) {
       fill.className = "thumb-prog-fill";
       fill.style.width = `${Math.max(4, Math.min(100, Number(it.progress_pct)))}%`;
       track.append(fill);
-      thumbWrap.append(track);
+      media.append(track);
     }
 
-    // ── 중앙 본문 ──
-    const main = document.createElement("div");
-    main.className = "item-main";
-    const plat = document.createElement("div");
-    plat.className = "plat-row";
-    const tag = document.createElement("span");
-    tag.className = "plat-tag";
-    tag.textContent = it.platform_label;
-    const who = document.createElement("span");
-    who.textContent = it.creator || "";
-    plat.append(tag, who);
-
-    if (Number(it.comment_count || 0) > 0) {
-      const dot = document.createElement("span");
-      dot.className = "meta-dot";
-      dot.textContent = "·";
-      const cm = document.createElement("span");
-      cm.className = "meta-cmt";
-      cm.innerHTML = `${SVG_COMMENT}<span>댓글 ${it.comment_count}</span>`;
-      plat.append(dot, cm);
-    }
-    if (Number(it.progress_pct || 0) > 0) {
-      const pr = document.createElement("span");
-      pr.className = "meta-prog";
-      pr.textContent = `${it.progress_pct}% 시청 중`;
-      plat.append(pr);
-    }
-
-    const title = document.createElement("p");
-    title.className = "item-title";
-    title.textContent = it.title;
-    title.onclick = () => openCleanViewer(it.id);
-
-    const sum = document.createElement("p");
-    sum.className = "item-sum";
-    sum.textContent = it.summary || "";
-    main.append(plat, title, sum);
-
-    if (it.reason) {
-      const reas = document.createElement("p");
-      reas.className = "item-reason";
-      reas.textContent = it.reason;
-      main.append(reas);
-    }
-
-    // ── 우측 액션 버튼 ──
-    const act = document.createElement("div");
-    act.className = "item-act";
-    if (it.category === "ott") {
-      const previewBtn = document.createElement("button");
-      previewBtn.type = "button";
-      previewBtn.className = "btn primary";
-      previewBtn.textContent = "내장 예고편+댓글";
-      previewBtn.onclick = () => openCleanViewer(it.id);
-      act.append(previewBtn);
-      if (it.watch_deeplink) {
-        const go = document.createElement("a");
-        go.className = "btn subtle-sm";
-        go.href = it.watch_deeplink;
-        go.target = "_blank";
-        go.rel = "noopener noreferrer";
-        go.innerHTML = `<span>공식 앱 이어보기</span>${SVG_EXT}`;
-        act.append(go);
+    media.onclick = () => {
+      if (isInlineVideo) {
+        grid.classList.add("inline-expanded");
+        activateLiveIframeIn(media, it.video_embed_url);
+      } else {
+        openCleanViewer(it.id);
       }
-    } else {
-      const viewBtn = document.createElement("button");
-      viewBtn.type = "button";
-      viewBtn.className = "btn primary";
-      viewBtn.textContent = "바로 보기";
-      viewBtn.onclick = () => openCleanViewer(it.id);
-      act.append(viewBtn);
-    }
+    };
+    grid.append(media);
+  }
 
-    row.append(thumbWrap, main, act);
-    box.append(row);
+  card.append(grid);
+
+  // ── Inline Best Comments (#FAFAFA box) + Footer Actions ──
+  const comments = it.comments || [];
+  const cmtBox = document.createElement("div");
+  cmtBox.className = "card-comments";
+
+  if (comments.length) {
+    const cList = document.createElement("div");
+    cList.className = "inline-cmt-list";
+    const visible = expandAll ? comments : comments.slice(0, 2);
+    for (const c of visible) {
+      const ci = document.createElement("div");
+      ci.className = "inline-cmt";
+
+      const cm = document.createElement("div");
+      cm.className = "inline-cmt-meta";
+      const who = document.createElement("span");
+      who.className = "inline-cmt-who";
+      const strong = document.createElement("strong");
+      strong.textContent = c.author || "anon";
+      const ctm = document.createElement("span");
+      ctm.textContent = c.time_label || "";
+      who.append(strong, ctm);
+      if (c.translated && !showOrig) {
+        const tag = document.createElement("span");
+        tag.className = "cmt-tr-tag";
+        tag.textContent = t.cmtAutoTag;
+        who.append(tag);
+      }
+      const lk = document.createElement("span");
+      lk.className = "inline-cmt-likes";
+      lk.innerHTML = `${SVG_UP}<span>${Number(c.likes || 0).toLocaleString()}</span>`;
+      cm.append(who, lk);
+
+      const txt = document.createElement("p");
+      txt.className = "inline-cmt-text";
+      txt.textContent = showOrig ? (c.original_text || c.text || c.body) : (c.text || c.body);
+      ci.append(cm, txt);
+
+      const reps = c.replies || [];
+      if (reps.length && expandAll) {
+        const rb = document.createElement("div");
+        rb.className = "inline-reply-box";
+        for (const r of reps) {
+          const ri = document.createElement("div");
+          ri.className = "inline-reply";
+          const rs = document.createElement("strong");
+          rs.textContent = r.author || "anon";
+          const rt = document.createTextNode(showOrig ? (r.original_text || r.text || r.body) : (r.text || r.body));
+          ri.append(rs, rt);
+          rb.append(ri);
+        }
+        ci.append(rb);
+      }
+      cList.append(ci);
+    }
+    cmtBox.append(cList);
+  }
+
+  const foot = document.createElement("div");
+  foot.className = "card-foot";
+  const fLeft = document.createElement("div");
+  fLeft.className = "card-foot-left";
+
+  const totalReplies = comments.reduce((acc, c) => acc + (c.replies ? c.replies.length : 0), 0);
+  if (comments.length > 2 || totalReplies > 0) {
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "link-btn";
+    moreBtn.textContent = expandAll ? t.cmtCollapse : t.cmtShowAll(comments.length + totalReplies);
+    moreBtn.onclick = () => {
+      CARD_EXPAND_CMTS.set(it.id, !expandAll);
+      card.replaceWith(buildStreamCard(it));
+    };
+    fLeft.append(moreBtn);
+  }
+
+  const fRight = document.createElement("div");
+  fRight.className = "card-foot-right";
+
+  if (it.category === "ott") {
+    const prevBtn = document.createElement("button");
+    prevBtn.type = "button";
+    prevBtn.className = "btn primary";
+    prevBtn.textContent = t.ottPreview;
+    prevBtn.onclick = () => openCleanViewer(it.id);
+    fRight.append(prevBtn);
+    if (it.watch_deeplink) {
+      const go = document.createElement("a");
+      go.className = "btn subtle-sm";
+      go.href = it.watch_deeplink;
+      go.target = "_blank";
+      go.rel = "noopener noreferrer";
+      go.innerHTML = `<span>${t.ottOpen}</span>${SVG_EXT}`;
+      fRight.append(go);
+    }
+  } else if (it.category === "video" && it.video_embed_url) {
+    const playInline = document.createElement("button");
+    playInline.type = "button";
+    playInline.className = "btn primary";
+    playInline.innerHTML = `${SVG_PLAY}<span>${t.inlinePlay}</span>`;
+    playInline.onclick = () => {
+      const mEl = card.querySelector(".card-media");
+      if (mEl) {
+        grid.classList.add("inline-expanded");
+        activateLiveIframeIn(mEl, it.video_embed_url);
+      }
+    };
+    const theaterBtn = document.createElement("button");
+    theaterBtn.type = "button";
+    theaterBtn.className = "btn subtle-sm";
+    theaterBtn.innerHTML = `${SVG_EXPAND}<span>${t.theaterBtn}</span>`;
+    theaterBtn.onclick = () => openCleanViewer(it.id);
+    fRight.append(playInline, theaterBtn);
+  } else {
+    const thBtn = document.createElement("button");
+    thBtn.type = "button";
+    thBtn.className = "btn subtle-sm";
+    thBtn.innerHTML = `${SVG_EXPAND}<span>${t.theaterBtn}</span>`;
+    thBtn.onclick = () => openCleanViewer(it.id);
+    fRight.append(thBtn);
+    if (it.watch_deeplink) {
+      const go = document.createElement("a");
+      go.className = "btn subtle-sm";
+      go.href = it.watch_deeplink;
+      go.target = "_blank";
+      go.rel = "noopener noreferrer";
+      go.innerHTML = `<span>${t.openOrig}</span>${SVG_EXT}`;
+      fRight.append(go);
+    }
+  }
+
+  foot.append(fLeft, fRight);
+  cmtBox.append(foot);
+  card.append(cmtBox);
+  return card;
+}
+
+function renderCardList(elId, items) {
+  const box = $(elId);
+  box.replaceChildren();
+  if (!items || !items.length) {
+    const empty = document.createElement("div");
+    empty.className = "stream-card";
+    empty.textContent = RESOLVED_LANG === "en" ? "No items to display." : "표시할 항목이 없습니다.";
+    box.append(empty);
+    return;
+  }
+  for (const it of items) {
+    box.append(buildStreamCard(it));
   }
 }
 
 async function load() {
-  const data = await api(`/api/lounge/feed?category=${encodeURIComponent(CAT)}`);
+  const data = await api(`/api/lounge?category=${encodeURIComponent(CAT)}&lang=${encodeURIComponent(LANG)}`);
   if (!data || !data.ok) return;
+  RESOLVED_LANG = data.target_lang || "ko";
+  applyLocaleChrome();
   $("interestsInput").value = (data.interests || []).join(", ");
-  renderList("secFavorites", data.favorites);
-  renderList("secForYou", data.for_you);
-  renderList("secTrending", data.trending);
+
+  const trStats = data.translation_stats || {};
+  $("streamStat").textContent = T().statSummary(
+    (data.stream || []).length,
+    Number(trStats.translated_posts || 0),
+    Number(trStats.translated_comments || 0)
+  );
+
+  if (VIEW_MODE === "stream") {
+    $("unifiedStream").hidden = false;
+    $("sectionsShell").hidden = true;
+    renderCardList("unifiedStream", data.stream || []);
+  } else {
+    $("unifiedStream").hidden = true;
+    $("sectionsShell").hidden = false;
+    renderCardList("secFavorites", data.favorites || []);
+    renderCardList("secForYou", data.for_you || []);
+    renderCardList("secTrending", data.trending || []);
+  }
+}
+
+async function switchLang(newLang) {
+  LANG = newLang;
+  RESOLVED_LANG = newLang === "en" ? "en" : "ko";
+  CARD_ORIG_MAP.clear();
+  if (window.history && window.history.replaceState) {
+    const u = new URL(window.location.href);
+    u.searchParams.set("lang", newLang);
+    window.history.replaceState({}, "", u.pathname + u.search);
+  }
+  api("/api/lounge/preferences", { method: "POST", body: { action: "set_lang", lang: newLang } }).catch(() => {});
+  applyLocaleChrome();
+  if (CURRENT_VIEW && CURRENT_VIEW.item) {
+    await openCleanViewer(CURRENT_VIEW.item.id, false);
+  } else {
+    await load();
+  }
 }
 
 $("filterBar").onclick = e => {
@@ -823,6 +1264,13 @@ $("filterBar").onclick = e => {
   for (const x of $("filterBar").querySelectorAll("button")) x.classList.toggle("on", x === b);
   load();
 };
+$("btnViewMode").onclick = () => {
+  VIEW_MODE = VIEW_MODE === "stream" ? "sections" : "stream";
+  $("btnViewMode").classList.toggle("on", VIEW_MODE === "sections");
+  load();
+};
+$("btnLangKo").onclick = () => switchLang("ko");
+$("btnLangEn").onclick = () => switchLang("en");
 $("btnTogglePrefs").onclick = () => { $("prefsDrawer").hidden = !$("prefsDrawer").hidden; };
 $("navBackList").onclick = () => showListMode(true);
 $("btnSaveInterests").onclick = async () => {
@@ -846,6 +1294,7 @@ document.addEventListener("keydown", e => {
 });
 
 (async function init() {
+  applyLocaleChrome();
   await load();
   const viewId = new URLSearchParams(window.location.search).get("view");
   if (viewId) {
