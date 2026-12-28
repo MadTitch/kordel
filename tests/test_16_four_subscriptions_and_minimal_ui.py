@@ -432,8 +432,9 @@ def run_suite_16() -> dict:
             cli_group = next((g for g in brains_api.get("groups") or [] if g["id"] == "cli"), {})
             cli_card_ids = [c["id"] for c in cli_group.get("cards") or []]
 
-            # 데스크톱 /api/effect/cancel 동작 확인
+            # 데스크톱 /api/effect/cancel · /api/multi-brain/status · /api/rooms 동작 확인
             st_now = json.loads(op.open(f"{srv.base_url}/api/state?matter_id=m:ui_demo", timeout=5).read().decode("utf-8"))
+            mb_status = json.loads(op.open(f"{srv.base_url}/api/multi-brain/status", timeout=5).read().decode("utf-8"))
             first_eff = (st_now.get("effects") or [{}])[0]
             csrf_hdr = {"X-Kordel-CSRF": srv.csrf_token, "Content-Type": "application/json"}
             cancel_res = {}
@@ -448,6 +449,17 @@ def run_suite_16() -> dict:
                     timeout=5,
                 ) as cr:
                     cancel_res = json.loads(cr.read().decode("utf-8"))
+
+            with op.open(
+                urllib.request.Request(
+                    f"{srv.base_url}/api/rooms",
+                    data=json.dumps({"title": "신제품-런칭-기획", "kind": "group", "participants": ["claude", "gpt", "gemini", "grok"]}).encode("utf-8"),
+                    headers=csrf_hdr,
+                    method="POST",
+                ),
+                timeout=5,
+            ) as rr:
+                room_res = json.loads(rr.read().decode("utf-8"))
 
             # 모바일 최소 UI HTML 검증
             jobs_m = BrainJobManager(ledger)
@@ -482,21 +494,35 @@ def run_suite_16() -> dict:
             )
         )
 
-        # ── 5. 메인 / & 모바일 /m Zero-Dashboard 단순화 검증 ──
+        # ── 5. VibeLabs + Orca Bot 하이브리드 UI(1겹 슬림 사이드바 · 단체채팅방 · 접이식 작업 과정 · 하단 한도 게이지 바) 검증 ──
+        mb_agents = mb_status.get("agents") or []
         minimal_ok = (
-            "<aside" not in main_html
-            and 'class="sidebar"' not in main_html
+            'id="slimSidebar"' in main_html
+            and "단체채팅방 만들기" in main_html
+            and "개인 비서" in main_html
+            and "단체채팅방" in main_html
+            and "통합 라운지" in main_html
+            and "에이전트" in main_html
+            and "작업 과정 — 생각" in main_html
+            and 'id="quotaBar"' in main_html
+            and 'id="btnMention"' in main_html
+            and 'id="btnStop"' in main_html
+            and 'id="promptInput"' in main_html
+            and 'id="decisionSlot"' in main_html
+            and 'id="dropVeil"' in main_html
+            and 'href="/brains"' in main_html
+            and 'href="/lounge"' in main_html
+            and 'id="boardModal"' in main_html
             and "무결성 감사" not in main_html
             and "해시 사슬" not in main_html
             and "검증 지문" not in main_html
             and "고정 메모" not in main_html
             and "말 버퍼 담기" not in main_html
-            and 'id="promptInput"' in main_html
-            and 'id="decisionSlot"' in main_html
-            and 'id="dropVeil"' in main_html
-            and 'id="btnActivity"' in main_html
-            and 'href="/brains"' in main_html
-            and 'id="boardModal"' in main_html
+            and mb_status.get("ok") is True
+            and len(mb_agents) == 4
+            and all("used_week_pct" in a and "used_5h_pct" in a for a in mb_agents)
+            and room_res.get("ok") is True
+            and room_res.get("room", {}).get("participants") == ["claude", "gpt", "gemini", "grok"]
             and cancel_res.get("ok") is True
             and cancel_res.get("state") == "cancelled"
             and "말 버퍼 담기" not in mob_html
@@ -505,9 +531,9 @@ def run_suite_16() -> dict:
         )
         checks.append(
             (
-                "Zero-Dashboard 미니멀 봇 UI(사이드바·무결성표·고정메모 비노출 · 단일 입력창 · 도장 카드 · /api/effect/cancel)",
+                "VibeLabs+Orca 하이브리드 UI(1겹 슬림 사이드바·단체채팅방·작업 과정 바·하단 실시간 한도 게이지·/api/rooms)",
                 minimal_ok,
-                f"cancel={cancel_res.get('state')}, main_len={len(main_html)}, mob_len={len(mob_html)}",
+                f"agents={len(mb_agents)}, room={room_res.get('room', {}).get('title')}, cancel={cancel_res.get('state')}",
             )
         )
 

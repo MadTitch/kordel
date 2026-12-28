@@ -654,6 +654,7 @@ class MaruServer:
         self.port = port
         self.jobs = BrainJobManager(ledger, router=lambda: self.center.router(ledger))
         ensure_paired_device_table(ledger)
+        self._ensure_room_meta_table()
 
         self.mobile = MobileCompanionServer(
             ledger,
@@ -677,6 +678,113 @@ class MaruServer:
                 worktrees_root=root / "worktrees",
             )
         return self._workshop
+
+    def _ensure_room_meta_table(self) -> None:
+        with self.ledger.connect() as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS room_meta (
+                    matter_id TEXT PRIMARY KEY,
+                    kind TEXT NOT NULL DEFAULT 'group',
+                    participants_json TEXT NOT NULL DEFAULT '["claude","gpt","gemini","grok"]',
+                    updated_at INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
+            conn.commit()
+
+    def upsert_room_meta(self, matter_id: str, *, kind: str = "group", participants: list[str] | None = None) -> dict[str, Any]:
+        clean_kind = "direct" if kind == "direct" else "group"
+        valid = ("claude", "gpt", "gemini", "grok")
+        parts = [p for p in (participants or ["claude", "gpt", "gemini", "grok"]) if p in valid]
+        if not parts:
+            parts = ["claude"]
+        now = now_ts()
+        with self.ledger.connect() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO room_meta(matter_id, kind, participants_json, updated_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (matter_id, clean_kind, json.dumps(parts), now),
+            )
+            conn.commit()
+        return {"matter_id": matter_id, "kind": clean_kind, "participants": parts}
+
+    def list_rooms(self, matters: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        with self.ledger.connect() as conn:
+            rows = {r["matter_id"]: dict(r) for r in conn.execute("SELECT * FROM room_meta").fetchall()}
+        out: list[dict[str, Any]] = []
+        for idx, m in enumerate(matters):
+            if m.get("locked"):
+                continue
+            mid = m["id"]
+            rm = rows.get(mid)
+            if rm is not None:
+                kind = rm["kind"]
+                parts = json.loads(rm["participants_json"] or '["claude","gpt","gemini","grok"]')
+            else:
+                kind = "direct" if mid == "m:assistant" else "group"
+                parts = ["claude"] if kind == "direct" else (["claude", "gpt", "gemini", "grok"] if idx == 0 else ["claude", "gpt", "gemini"])
+            out.append(
+                {
+                    "id": mid,
+                    "title": m.get("title") or mid,
+                    "kind": kind,
+                    "hush": bool(m.get("hush")),
+                    "participants": parts,
+                    "member_count": len(parts),
+                }
+            )
+        return out
+
+    def multi_brain_status(self) -> dict[str, Any]:
+        bview = self.center.view(budget=0.15)
+        subs_by_key = {str(s.get("pacing_key") or s.get("id")): s for s in (bview.get("subscriptions") or [])}
+        pacer_states = self.pacer.list_states()
+        all_cards = {c["id"]: c for g in (bview.get("groups") or []) for c in (g.get("cards") or [])}
+        apple_ready = bool((all_cards.get("apple") or {}).get("ready"))
+        local_ready = bool((all_cards.get("local") or {}).get("ready"))
+
+        specs = (
+            ("claude", "Claude", "구독", "Anthropic", "opus", False),
+            ("gpt", "Codex (ChatGPT)", "ChatGPT", "ChatGPT", "gpt", True),
+            ("gemini", "Gemini", "Google AI", "Google AI", "pro", True),
+            ("grok", "Grok", "SuperGrok", "xAI", "grok-4", True),
+        )
+        agents: list[dict[str, Any]] = []
+        for key, name, short_badge, vendor, model_tag, has_5h in specs:
+            sub = subs_by_key.get(key) or {}
+            pst = pacer_states.get(key) or {}
+            agents.append(
+                {
+                    "id": key,
+                    "name": name,
+                    "badge": short_badge,
+                    "vendor": vendor,
+                    "model_tag": model_tag,
+                    "connected": bool(sub.get("connected")),
+                    "has_5h": has_5h,
+                    "used_5h_pct": round(float(pst.get("used_5h_pct", 0.0)), 1),
+                    "used_week_pct": round(float(pst.get("used_week_pct", 100.0 - float(pst.get("remaining_pct", 85.0)))), 1),
+                    "remaining_pct": round(float(pst.get("remaining_pct", 85.0)), 1),
+                    "reset_in_days": round(float(pst.get("reset_in_days", 3.0)), 1),
+                    "pacing_score": round(float(pst.get("pacing_score", 25.0)), 2),
+                    "in_cooldown": bool(pst.get("in_cooldown")),
+                }
+            )
+        return {
+            "ok": True,
+            "agents": agents,
+            "local_brain": {
+                "id": "local",
+                "name": "로컬 두뇌",
+                "badge": "이 맥 내장",
+                "connected": apple_ready or local_ready,
+                "mode": "온디바이스",
+            },
+            "pacing": pacer_states,
+        }
 
     @property
     def actual_port(self) -> int:
@@ -842,6 +950,10 @@ class MaruServer:
                     cat = (qs.get("category") or ["all"])[0]
                     max_fy = int((qs.get("max_for_you") or ["5"])[0] or "5")
                     self._send_json(HTTPStatus.OK, server_ref.lounge.get_digest(category=cat, max_for_you=max_fy))
+                    return
+
+                if path == "/api/multi-brain/status":
+                    self._send_json(HTTPStatus.OK, server_ref.multi_brain_status())
                     return
 
                 if path == "/api/voice-call/events":
@@ -1031,6 +1143,8 @@ class MaruServer:
                             "csrf_token": server_ref.csrf_token,
                             "is_demo": is_demo,
                             "matters": matters,
+                            "rooms": server_ref.list_rooms(matters),
+                            "multi_brain": server_ref.multi_brain_status(),
                             "epoch": ledger.get_epoch(),
                             "chain": chain,
                             "latest_view": dict(latest_view_row) if latest_view_row else None,
@@ -1337,7 +1451,38 @@ class MaruServer:
                         return
                     new_id = (body.get("matter_id") or f"m:{secrets.token_hex(4)}").strip()
                     m = ledger.create_matter(new_id, title, hush=bool(body.get("hush", False)))
+                    if body.get("kind") or body.get("participants"):
+                        server_ref.upsert_room_meta(
+                            new_id,
+                            kind=str(body.get("kind") or "group"),
+                            participants=list(body.get("participants") or ["claude", "gpt", "gemini", "grok"]),
+                        )
                     self._send_json(HTTPStatus.OK, {"ok": True, "matter": m})
+                    return
+
+                if path == "/api/rooms":
+                    title = (body.get("title") or "").strip()
+                    if not title:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "empty_title"})
+                        return
+                    new_id = (body.get("matter_id") or f"m:{secrets.token_hex(4)}").strip()
+                    m = ledger.create_matter(new_id, title, hush=bool(body.get("hush", False)))
+                    rm = server_ref.upsert_room_meta(
+                        new_id,
+                        kind=str(body.get("kind") or "group"),
+                        participants=list(body.get("participants") or ["claude", "gpt", "gemini", "grok"]),
+                    )
+                    self._send_json(HTTPStatus.OK, {"ok": True, "matter": m, "room": {**rm, "title": title}})
+                    return
+
+                if path.startswith("/api/rooms/") and path.endswith("/members"):
+                    target_mid = urllib.parse.unquote(path[len("/api/rooms/") : -len("/members")])
+                    rm = server_ref.upsert_room_meta(
+                        target_mid,
+                        kind=str(body.get("kind") or "group"),
+                        participants=list(body.get("participants") or ["claude"]),
+                    )
+                    self._send_json(HTTPStatus.OK, {"ok": True, "room": rm})
                     return
 
                 if path.startswith("/api/brains/"):

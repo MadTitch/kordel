@@ -24,9 +24,9 @@ cd kordel
 
 ---
 
-## 핵심 설계 철학: Zero-Dashboard AI-Native OS
+## 핵심 설계 철학: 4대 AI 단체채팅방 + 본체 도장 하나
 
-AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복잡할 이유가 없습니다. Kordel은 대시보드·사이드바·상태표를 모두 감추고 **고요한 채팅 스레드 + 확인이 필요할 때만 뜨는 인라인 도장 카드 1장 + 말하거나 파일을 아무 곳에나 놓는 입력창 1개**만 남겼습니다.
+AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복잡한 대시보드일 이유가 없습니다. Kordel은 2중 아이콘 레일 없는 **1겹 슬림 사이드바**, **Claude · Codex(ChatGPT) · Gemini · Grok**이 서로 인용하며 논의하고 도구 호출은 한 줄(`작업 과정 — 생각 N`)로 접어 두는 **슬랙/카톡형 멀티모델 단체채팅방**, 대화 흐름 속 **인라인 본체 도장 카드**, 그리고 최하단 **30px 실시간 구독 한도 게이지 바**로 모든 복잡함을 정리했습니다.
 
 동시에 커널 경계에서는 **지능**과 **권한**을 엄격히 분리합니다.
 
@@ -63,18 +63,13 @@ AI가 뒤에서 다 처리해 주는 운영 환경이라면 사람 화면이 복
 
 ## 실제 구동 화면
 
-*실제 기동 중인 `MaruServer`, `/brains`, `MobileCompanionServer`, `/lens`, `/lounge`에서 직접 촬영한 화면입니다.*
+*실제 기동 중인 `MaruServer`, `/brains`, `MobileCompanionServer`, `/lounge`에서 직접 촬영한 화면입니다.*
 
-| 미니멀 봇 채팅 (`/`) | 4대 구독 두뇌 연결 (`/brains`) |
+| 멀티모델 단체채팅방 · 실시간 한도 바 (`/`) | 4대 구독 두뇌 연결 (`/brains`) |
 | :---: | :---: |
-| <img src="docs/assets/live-01-workspace.png" alt="Kordel 미니멀 봇 채팅" width="100%" /> | <img src="docs/assets/live-02-brain-center.png" alt="Kordel 4대 구독 두뇌 연결" width="100%" /> |
-| **아이폰 동반 화면 (`M3` 1회용 QR 연결)** | **문서 출처 · 검증 보드 (필요할 때만 열기)** |
-| <img src="docs/assets/live-03-mobile-companion.png" alt="Kordel 모바일 동반 화면" width="320" /> | <img src="docs/assets/live-04-interactive-board.png" alt="Kordel 문서 출처 및 검증 보드" width="100%" /> |
-
-<p align="center">
-  <strong>Kordel 통합 라운지 (<code>/lounge</code>)</strong><br/>
-  <img src="docs/assets/live-05-lounge.png" alt="Kordel 통합 미디어 커뮤니티 라운지" width="76%" />
-</p>
+| <img src="docs/assets/live-01-workspace.png" alt="Kordel 멀티모델 단체채팅방" width="100%" /> | <img src="docs/assets/live-02-brains.png" alt="Kordel 4대 구독 두뇌 연결" width="100%" /> |
+| **아이폰 동반 화면 (`M3` 1회용 QR 연결)** | **Kordel 통합 라운지 (`/lounge`)** |
+| <img src="docs/assets/live-03-mobile.png" alt="Kordel 모바일 동반 화면" width="320" /> | <img src="docs/assets/live-04-lounge.png" alt="Kordel 통합 미디어 커뮤니티 라운지" width="100%" /> |
 
 ---
 

@@ -136,12 +136,16 @@ class QuotaSlotState:
     total_calls: int
     pacing_score: float
     in_cooldown: bool
+    used_5h_pct: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
+        used_week = round(max(0.0, min(100.0, 100.0 - self.remaining_pct)), 1)
         return {
             "provider": self.provider,
             "label": PROVIDER_LABELS.get(self.provider, self.provider),
             "remaining_pct": round(self.remaining_pct, 1),
+            "used_week_pct": used_week,
+            "used_5h_pct": round(max(0.0, min(100.0, self.used_5h_pct)), 1),
             "reset_in_days": round(self.reset_in_days, 2),
             "cooldown_until": self.cooldown_until,
             "cost_per_call_pct": round(self.cost_per_call_pct, 2),
@@ -171,18 +175,23 @@ class SubscriptionQuotaPacer:
                     cooldown_until INTEGER NOT NULL DEFAULT 0,
                     cost_per_call_pct REAL NOT NULL DEFAULT 4.0,
                     total_calls INTEGER NOT NULL DEFAULT 0,
+                    used_5h_pct REAL NOT NULL DEFAULT 0.0,
                     updated_at INTEGER NOT NULL DEFAULT 0
                 )
                 """
             )
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(subscription_pacing)").fetchall()}
+            if "used_5h_pct" not in cols:
+                conn.execute("ALTER TABLE subscription_pacing ADD COLUMN used_5h_pct REAL NOT NULL DEFAULT 0.0")
+            default_5h = {"claude": 6.0, "gpt": 5.0, "gemini": 3.0, "grok": 8.0}
             for prov, (rem, days) in DEFAULT_PACING.items():
                 conn.execute(
                     """
                     INSERT OR IGNORE INTO subscription_pacing
-                    (provider, remaining_pct, reset_in_days, cooldown_until, cost_per_call_pct, total_calls, updated_at)
-                    VALUES (?, ?, ?, 0, ?, 0, ?)
+                    (provider, remaining_pct, reset_in_days, cooldown_until, cost_per_call_pct, total_calls, used_5h_pct, updated_at)
+                    VALUES (?, ?, ?, 0, ?, 0, ?, ?)
                     """,
-                    (prov, rem, days, self.default_cost_pct, now),
+                    (prov, rem, days, self.default_cost_pct, default_5h.get(prov, 4.0), now),
                 )
             conn.commit()
 
@@ -198,6 +207,7 @@ class SubscriptionQuotaPacer:
         cd = int(row["cooldown_until"] or 0)
         in_cd = cd > now
         score = self.compute_score(rem, days, in_cooldown=in_cd)
+        u5 = float(row["used_5h_pct"]) if "used_5h_pct" in row.keys() else 0.0
         return QuotaSlotState(
             provider=str(row["provider"]),
             remaining_pct=rem,
@@ -207,6 +217,7 @@ class SubscriptionQuotaPacer:
             total_calls=int(row["total_calls"] or 0),
             pacing_score=score,
             in_cooldown=in_cd,
+            used_5h_pct=max(0.0, min(100.0, u5)),
         )
 
     def get_state(self, provider: str) -> QuotaSlotState:
@@ -271,14 +282,15 @@ class SubscriptionQuotaPacer:
         cur = self.get_state(prov)
         step = cur.cost_per_call_pct if amount_pct is None else max(0.0, float(amount_pct))
         new_rem = max(0.0, cur.remaining_pct - step)
+        new_5h = min(100.0, cur.used_5h_pct + max(1.0, step * 0.75))
         with self.ledger.connect() as conn:
             conn.execute(
                 """
                 UPDATE subscription_pacing
-                SET remaining_pct = ?, total_calls = total_calls + 1, updated_at = ?
+                SET remaining_pct = ?, used_5h_pct = ?, total_calls = total_calls + 1, updated_at = ?
                 WHERE provider = ?
                 """,
-                (new_rem, now_ts(), prov),
+                (new_rem, new_5h, now_ts(), prov),
             )
             conn.commit()
         return self.get_state(prov).to_dict()
