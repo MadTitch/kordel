@@ -687,33 +687,46 @@ class MaruServer:
                     matter_id TEXT PRIMARY KEY,
                     kind TEXT NOT NULL DEFAULT 'group',
                     participants_json TEXT NOT NULL DEFAULT '["claude","gpt","gemini","grok"]',
+                    subtitle TEXT NOT NULL DEFAULT '',
                     updated_at INTEGER NOT NULL DEFAULT 0
                 )
                 """
             )
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(room_meta)").fetchall()}
+            if "subtitle" not in cols:
+                conn.execute("ALTER TABLE room_meta ADD COLUMN subtitle TEXT NOT NULL DEFAULT ''")
             conn.commit()
 
-    def upsert_room_meta(self, matter_id: str, *, kind: str = "group", participants: list[str] | None = None) -> dict[str, Any]:
+    def upsert_room_meta(
+        self,
+        matter_id: str,
+        *,
+        kind: str = "group",
+        participants: list[str] | None = None,
+        subtitle: str = "",
+    ) -> dict[str, Any]:
         clean_kind = "direct" if kind == "direct" else "group"
         valid = ("claude", "gpt", "gemini", "grok")
         parts = [p for p in (participants or ["claude", "gpt", "gemini", "grok"]) if p in valid]
         if not parts:
             parts = ["claude"]
+        clean_sub = (subtitle or "").strip()
         now = now_ts()
         with self.ledger.connect() as conn:
             conn.execute(
                 """
-                INSERT OR REPLACE INTO room_meta(matter_id, kind, participants_json, updated_at)
-                VALUES (?, ?, ?, ?)
+                INSERT OR REPLACE INTO room_meta(matter_id, kind, participants_json, subtitle, updated_at)
+                VALUES (?, ?, ?, ?, ?)
                 """,
-                (matter_id, clean_kind, json.dumps(parts), now),
+                (matter_id, clean_kind, json.dumps(parts), clean_sub, now),
             )
             conn.commit()
-        return {"matter_id": matter_id, "kind": clean_kind, "participants": parts}
+        return {"matter_id": matter_id, "kind": clean_kind, "participants": parts, "subtitle": clean_sub}
 
     def list_rooms(self, matters: list[dict[str, Any]]) -> list[dict[str, Any]]:
         with self.ledger.connect() as conn:
             rows = {r["matter_id"]: dict(r) for r in conn.execute("SELECT * FROM room_meta").fetchall()}
+        label_map = {"claude": "Claude", "gpt": "ChatGPT", "gemini": "Gemini", "grok": "Grok"}
         out: list[dict[str, Any]] = []
         for idx, m in enumerate(matters):
             if m.get("locked"):
@@ -723,9 +736,18 @@ class MaruServer:
             if rm is not None:
                 kind = rm["kind"]
                 parts = json.loads(rm["participants_json"] or '["claude","gpt","gemini","grok"]')
+                subtitle = (rm.get("subtitle") or "").strip()
             else:
-                kind = "direct" if mid == "m:assistant" else "group"
-                parts = ["claude"] if kind == "direct" else (["claude", "gpt", "gemini", "grok"] if idx == 0 else ["claude", "gpt", "gemini"])
+                kind = "direct" if mid in ("m:assistant", "m:today") else "group"
+                parts = ["claude"] if kind == "direct" else (["claude", "gpt", "gemini"] if idx == 0 else ["claude", "gpt"])
+                subtitle = ""
+            if not subtitle:
+                if m.get("hush"):
+                    subtitle = "맥 내장 AI 전용 · 비밀 서랍"
+                elif kind == "direct" or len(parts) <= 1:
+                    subtitle = "코델 단독"
+                else:
+                    subtitle = " · ".join(label_map.get(p, p) for p in parts) + " 합동"
             out.append(
                 {
                     "id": mid,
@@ -734,6 +756,7 @@ class MaruServer:
                     "hush": bool(m.get("hush")),
                     "participants": parts,
                     "member_count": len(parts),
+                    "subtitle": subtitle,
                 }
             )
         return out
@@ -748,7 +771,7 @@ class MaruServer:
 
         specs = (
             ("claude", "Claude", "구독", "Anthropic", "opus", False),
-            ("gpt", "Codex (ChatGPT)", "ChatGPT", "ChatGPT", "gpt", True),
+            ("gpt", "ChatGPT", "ChatGPT", "OpenAI", "gpt", True),
             ("gemini", "Gemini", "Google AI", "Google AI", "pro", True),
             ("grok", "Grok", "SuperGrok", "xAI", "grok-4", True),
         )
@@ -1471,6 +1494,7 @@ class MaruServer:
                         new_id,
                         kind=str(body.get("kind") or "group"),
                         participants=list(body.get("participants") or ["claude", "gpt", "gemini", "grok"]),
+                        subtitle=str(body.get("subtitle") or ""),
                     )
                     self._send_json(HTTPStatus.OK, {"ok": True, "matter": m, "room": {**rm, "title": title}})
                     return

@@ -13,8 +13,8 @@ from typing import Any
 RUNTIME_PATH = Path(__file__).resolve().parent / "runtime.js"
 
 LENS_CSS = (
-    ":root{--bg:#F5F5F3;--sheet:#FFFFFF;--ink:#18181B;--sub:#57534E;--line:#E5E4DF;"
-    "--safe:#15803D;--warn:#B91C1C;--action:#1D4ED8}"
+    ":root{--bg:#FCFBF9;--sheet:#FFFFFF;--ink:#1C1B18;--sub:#78756E;--line:#E5E2D9;"
+    "--safe:#2E7D4A;--warn:#B91C1C;--action:#1C1B18}"
     "*{box-sizing:border-box}"
     "html,body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);"
     "font:14px/1.6 -apple-system,BlinkMacSystemFont,'SF Pro Text','Apple SD Gothic Neo','Noto Sans KR',sans-serif;"

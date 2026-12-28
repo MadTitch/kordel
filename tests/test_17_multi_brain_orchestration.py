@@ -265,9 +265,9 @@ def run_suite_17() -> dict:
             and rt_http.get("ok") is True
             and rt_http.get("hush_protected") is True
             and 'id="btnMention"' in main_html
-            and "합동 논의" in main_html
-            and "thought-bar" in main_html
-            and 'id="quotaBar"' in main_html
+            and "합동 대화" in main_html
+            and "trace-toggle" in main_html
+            and 'id="brainCapacityBox"' in main_html
         )
         checks.append(
             (

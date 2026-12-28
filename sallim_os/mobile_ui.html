@@ -5,18 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#FAFAF9">
+<meta name="theme-color" content="#FCFBF9">
 <link rel="manifest" href="/m/manifest.webmanifest">
 <title>Kordel Companion</title>
 <style>
 :root{
-  --bg:#FAFAF9;
+  --bg:#FCFBF9;
   --sheet:#FFFFFF;
-  --subtle:#F2F1EC;
-  --ink:#18181B;
-  --muted:#71717A;
-  --border:#E7E5E4;
-  --amber:#D97706;
+  --subtle:#F1EFE9;
+  --seal-bg:#F6F4EC;
+  --seal-border:#D8D3C6;
+  --ink:#1C1B18;
+  --muted:#78756E;
+  --border:#E5E2D9;
+  --amber:#B45309;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
 }
 *{box-sizing:border-box}
@@ -34,8 +36,8 @@ body{display:flex;flex-direction:column;height:100dvh}
   flex:none;
   padding:calc(12px + env(safe-area-inset-top)) 16px 10px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:rgba(250,250,249,0.94);backdrop-filter:blur(10px);
-  border-bottom:1px solid rgba(231,229,228,0.65);
+  background:rgba(252,251,249,0.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid #ECE9E2;
 }
 .top-left{display:flex;align-items:center;gap:8px;min-width:0}
 .brand{font-size:15px;font-weight:700;letter-spacing:-0.02em;flex:none}
@@ -75,9 +77,8 @@ body{display:flex;flex-direction:column;height:100dvh}
 .msg-bot li{margin:2px 0}
 
 .seal-card{
-  background:var(--sheet);border:1px solid var(--border);
-  border-radius:16px;padding:15px 16px;
-  box-shadow:0 2px 10px rgba(24,24,27,0.035);
+  background:var(--seal-bg);border:1px solid var(--seal-border);
+  border-radius:14px;padding:16px 16px;
 }
 .seal-eye{
   display:inline-flex;align-items:center;gap:6px;

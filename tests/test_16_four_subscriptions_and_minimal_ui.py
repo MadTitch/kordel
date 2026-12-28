@@ -6,6 +6,7 @@ import http.cookiejar
 import http.server
 import json
 import os
+import re
 import stat
 import tempfile
 import threading
@@ -453,7 +454,7 @@ def run_suite_16() -> dict:
             with op.open(
                 urllib.request.Request(
                     f"{srv.base_url}/api/rooms",
-                    data=json.dumps({"title": "신제품-런칭-기획", "kind": "group", "participants": ["claude", "gpt", "gemini", "grok"]}).encode("utf-8"),
+                    data=json.dumps({"title": "봄 신제품 출시 점검", "kind": "group", "participants": ["claude", "gpt", "gemini", "grok"]}).encode("utf-8"),
                     headers=csrf_hdr,
                     method="POST",
                 ),
@@ -494,17 +495,55 @@ def run_suite_16() -> dict:
             )
         )
 
-        # ── 5. VibeLabs + Orca Bot 하이브리드 UI(1겹 슬림 사이드바 · 단체채팅방 · 접이식 작업 과정 · 하단 한도 게이지 바) 검증 ──
+        # ── 5. Kordel 고유 맥 네이티브 디자인 · 손톱 테두리 0건 · VibeLabs 모방 0건 · 두뇌 여력 실시간 연동 검증 ──
         mb_agents = mb_status.get("agents") or []
+        repo_root = Path(__file__).resolve().parent.parent
+        ui_files = (
+            repo_root / "sallim_os" / "maru_ui.html",
+            repo_root / "sallim_os" / "mobile_ui.html",
+            repo_root / "sallim_os" / "lounge_ui.html",
+            repo_root / "kordel_brains" / "brains.html",
+            repo_root / "sallim_os" / "lens" / "builder.py",
+        )
+        nail_re = re.compile(r"border-left\s*:\s*[2-9](?:\.\d+)?px|box-shadow\s*:[^;{}]*inset\s+[2-9](?:\.\d+)?px", re.I)
+        vibelabs_banned = (
+            "단체채팅방 만들기",
+            "단체채팅방",
+            "개인 비서",
+            "에이전트 초대",
+            "작업 과정 — 생각",
+            "메시지를 보내면 참여 모델이 답합니다",
+            "제품-출시-기획",
+            "리스본-출장-준비",
+        )
+        nail_hits: list[str] = []
+        vibe_hits: list[str] = []
+        for uf in ui_files:
+            txt = uf.read_text(encoding="utf-8")
+            if nail_re.search(txt):
+                nail_hits.append(uf.name)
+            for term in vibelabs_banned:
+                if term in txt:
+                    vibe_hits.append(f"{uf.name}:{term}")
+
         minimal_ok = (
-            'id="slimSidebar"' in main_html
-            and "단체채팅방 만들기" in main_html
-            and "개인 비서" in main_html
-            and "단체채팅방" in main_html
-            and "통합 라운지" in main_html
-            and "에이전트" in main_html
-            and "작업 과정 — 생각" in main_html
-            and 'id="quotaBar"' in main_html
+            len(nail_hits) == 0
+            and len(vibe_hits) == 0
+            and 'id="kordelSidebar"' in main_html
+            and 'id="btnNewChat"' in main_html
+            and "오늘" in main_html
+            and "라운지" in main_html
+            and "코딩 작업실" in main_html
+            and "진행 중" in main_html
+            and 'id="brainCapacityBox"' in main_html
+            and "두뇌 여력" in main_html
+            and "연결 설정" in main_html
+            and 'id="btnBrainChip"' in main_html
+            and "trace-toggle" in main_html
+            and "본체 도장 대기" in main_html
+            and "도장 찍기" in main_html
+            and "잠시 보류" in main_html
+            and "composer-capsule" in main_html
             and 'id="btnMention"' in main_html
             and 'id="btnStop"' in main_html
             and 'id="promptInput"' in main_html
@@ -513,6 +552,7 @@ def run_suite_16() -> dict:
             and 'href="/brains"' in main_html
             and 'href="/lounge"' in main_html
             and 'id="boardModal"' in main_html
+            and 'id="quotaBar"' not in main_html
             and "무결성 감사" not in main_html
             and "해시 사슬" not in main_html
             and "검증 지문" not in main_html
@@ -520,7 +560,7 @@ def run_suite_16() -> dict:
             and "말 버퍼 담기" not in main_html
             and mb_status.get("ok") is True
             and len(mb_agents) == 4
-            and all("used_week_pct" in a and "used_5h_pct" in a for a in mb_agents)
+            and all("remaining_pct" in a and "used_week_pct" in a for a in mb_agents)
             and room_res.get("ok") is True
             and room_res.get("room", {}).get("participants") == ["claude", "gpt", "gemini", "grok"]
             and cancel_res.get("ok") is True
@@ -531,9 +571,9 @@ def run_suite_16() -> dict:
         )
         checks.append(
             (
-                "VibeLabs+Orca 하이브리드 UI(1겹 슬림 사이드바·단체채팅방·작업 과정 바·하단 실시간 한도 게이지·/api/rooms)",
+                "Kordel 고유 맥 네이티브 UI (손톱 테두리 0건 · VibeLabs 모방 0건 · 두뇌 여력 실시간 연동 · /api/rooms)",
                 minimal_ok,
-                f"agents={len(mb_agents)}, room={room_res.get('room', {}).get('title')}, cancel={cancel_res.get('state')}",
+                f"nails={nail_hits}, vibe={vibe_hits}, agents={len(mb_agents)}, room={room_res.get('room', {}).get('title')}, cancel={cancel_res.get('state')}",
             )
         )
 

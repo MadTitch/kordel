@@ -23,9 +23,9 @@ cd kordel
 
 ---
 
-## Core Philosophy: Multi-Model Group Chat, Zero Dashboard Clutter
+## Core Philosophy: Calm Mac-Native Collaboration + One Native Seal
 
-When AI handles documents, errands, coding, and feeds in the background, the human screen shouldn't look like an airplane cockpit. Kordel combines a **single-layer slim sidebar** (no double icon rail), a **Slack/KakaoTalk-style multi-model group chat** where **Claude, Codex (ChatGPT), Gemini, and Grok** cross-reference each other with collapsible 1-line `작업 과정 — 생각` bars, an **inline native macOS Seal approval card**, and a **fixed 30px live quota gauge strip** at the bottom.
+When AI handles documents, errands, coding, and feeds in the background, the human screen shouldn't look like an airplane cockpit. Kordel pairs a **warm stone-paper Mac-native sidebar** (`오늘` · `라운지` · `코딩 작업실` · active threads + one compact **`두뇌 여력` capacity card**) with an **editorial multi-brain conversation stream** where **Claude, ChatGPT, Gemini, and Grok** cross-check each other with quiet inline provenance chips, a clean **inline native macOS Seal card**, and a **single-line input capsule**.
 
 At the kernel boundary, reasoning and authority stay strictly separated:
 
@@ -68,9 +68,9 @@ Never get locked into a single model or stopped by a rate limit. Connect **Claud
 
 *Captured directly from live running `MaruServer`, `/brains`, `MobileCompanionServer`, and `/lounge` instances.*
 
-| Multi-Model Group Chat + Live Quota Strip (`/`) | 4-Provider Brain Center (`/brains`) |
+| Multi-Brain Workspace & Capacity (`/`) | 4-Provider Brain Center (`/brains`) |
 | :---: | :---: |
-| <img src="docs/assets/live-01-workspace.png" alt="Kordel Multi-Model Group Chat Workspace" width="100%" /> | <img src="docs/assets/live-02-brains.png" alt="Kordel 4-Provider Brain Connection Center" width="100%" /> |
+| <img src="docs/assets/live-01-workspace.png" alt="Kordel Mac-Native Multi-Brain Workspace" width="100%" /> | <img src="docs/assets/live-02-brains.png" alt="Kordel 4-Provider Brain Connection Center" width="100%" /> |
 | **Mobile Companion (`M3` QR Pairing)** | **Kordel Media & Community Lounge (`/lounge`)** |
 | <img src="docs/assets/live-03-mobile.png" alt="Kordel Mobile Companion" width="320" /> | <img src="docs/assets/live-04-lounge.png" alt="Kordel Unified Media and Community Lounge" width="100%" /> |
 
